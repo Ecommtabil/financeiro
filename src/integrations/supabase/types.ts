@@ -27,6 +27,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           baixado_em?: string
           banco?: string | null
@@ -64,6 +65,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           destino?: string | null
@@ -102,6 +104,7 @@ export type Database = {
           valor_atual: number
           valor_investido: number
         }
+        ComputedFields: never
         Insert: {
           classe?: string
           created_at?: string
@@ -138,45 +141,46 @@ export type Database = {
         Row: {
           anos_projecao: number
           base_data: string | null
-          carteira_listas: Json
-          dre_map: Json
+          carteira_listas: NonNullable<Json>
+          dre_map: NonNullable<Json>
           incluir_restante: boolean
           indice_padrao_entradas: number
           indice_padrao_saidas: number
-          premissas: Json
+          premissas: NonNullable<Json>
           reajuste_mes: number
-          regras_categoria: Json
-          regras_item: Json
+          regras_categoria: NonNullable<Json>
+          regras_item: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           anos_projecao?: number
           base_data?: string | null
-          carteira_listas?: Json
-          dre_map?: Json
+          carteira_listas?: NonNullable<Json>
+          dre_map?: NonNullable<Json>
           incluir_restante?: boolean
           indice_padrao_entradas?: number
           indice_padrao_saidas?: number
-          premissas?: Json
+          premissas?: NonNullable<Json>
           reajuste_mes?: number
-          regras_categoria?: Json
-          regras_item?: Json
+          regras_categoria?: NonNullable<Json>
+          regras_item?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
         Update: {
           anos_projecao?: number
           base_data?: string | null
-          carteira_listas?: Json
-          dre_map?: Json
+          carteira_listas?: NonNullable<Json>
+          dre_map?: NonNullable<Json>
           incluir_restante?: boolean
           indice_padrao_entradas?: number
           indice_padrao_saidas?: number
-          premissas?: Json
+          premissas?: NonNullable<Json>
           reajuste_mes?: number
-          regras_categoria?: Json
-          regras_item?: Json
+          regras_categoria?: NonNullable<Json>
+          regras_item?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -197,6 +201,7 @@ export type Database = {
           tipo: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credor?: string | null
@@ -245,8 +250,9 @@ export type Database = {
           setor: string | null
           user_id: string
           valor: number
-          valores_base: Json
+          valores_base: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           banco?: string | null
@@ -264,7 +270,7 @@ export type Database = {
           setor?: string | null
           user_id?: string
           valor?: number
-          valores_base?: Json
+          valores_base?: NonNullable<Json>
         }
         Update: {
           ativo?: boolean
@@ -283,7 +289,7 @@ export type Database = {
           setor?: string | null
           user_id?: string
           valor?: number
-          valores_base?: Json
+          valores_base?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -299,8 +305,9 @@ export type Database = {
           origem: string
           user_id: string
           valor: number
-          valores_base: Json
+          valores_base: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           banco?: string | null
           created_at?: string
@@ -312,7 +319,7 @@ export type Database = {
           origem?: string
           user_id?: string
           valor?: number
-          valores_base?: Json
+          valores_base?: NonNullable<Json>
         }
         Update: {
           banco?: string | null
@@ -325,7 +332,7 @@ export type Database = {
           origem?: string
           user_id?: string
           valor?: number
-          valores_base?: Json
+          valores_base?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -344,6 +351,7 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aporte_fixo?: number
           created_at?: string
@@ -389,8 +397,9 @@ export type Database = {
           ri: string | null
           user_id: string
           valor_fixo: number | null
-          valores_mes: Json
+          valores_mes: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           banco?: string | null
           categoria?: string | null
@@ -405,7 +414,7 @@ export type Database = {
           ri?: string | null
           user_id?: string
           valor_fixo?: number | null
-          valores_mes?: Json
+          valores_mes?: NonNullable<Json>
         }
         Update: {
           banco?: string | null
@@ -421,7 +430,7 @@ export type Database = {
           ri?: string | null
           user_id?: string
           valor_fixo?: number | null
-          valores_mes?: Json
+          valores_mes?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -435,6 +444,7 @@ export type Database = {
           saldo: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           banco: string
