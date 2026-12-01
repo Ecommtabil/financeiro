@@ -233,7 +233,7 @@ function lerReajustes(rows: unknown[][], c: Ctx, somenteEntradas: boolean): Prev
     return {
       resumo: `${n} ${n === 1 ? "item de reajuste" : "itens de reajuste"}`, avisos: avisos(),
       ...amostra(["Grupo", "Categoria", "Nome", "Reajustar", "Índice anual %"], vis),
-      aplicar: async () => { await salvarConfig({ ...padrao, regras_categoria: rc as Json, regras_item: ri as Json }); return `${n} reajustes`; },
+      aplicar: async () => { await salvarConfig({ ...padrao, regras_categoria: rc as NonNullable<Json>, regras_item: ri as NonNullable<Json> }); return `${n} reajustes`; },
     };
   }
   for (const r of rows.slice(h + 1)) {
@@ -268,7 +268,7 @@ function lerReajustes(rows: unknown[][], c: Ctx, somenteEntradas: boolean): Prev
   return {
     resumo: `${n} ${n === 1 ? "regra de reajuste" : "regras de reajuste"}`, avisos: avisos(),
     ...amostra(["Nível", "Grupo", "Nome", "Sobe", "Índice %"], vis),
-    aplicar: async () => { await salvarConfig({ ...padrao, regras_categoria: rc as Json, regras_item: ri as Json }); return `${n} reajustes`; },
+    aplicar: async () => { await salvarConfig({ ...padrao, regras_categoria: rc as NonNullable<Json>, regras_item: ri as NonNullable<Json> }); return `${n} reajustes`; },
   };
 }
 
@@ -498,7 +498,7 @@ export const TIPOS: Def[] = [
       return {
         resumo: `${vis.length} categorias classificadas`, avisos: nao.length ? [`Linha não reconhecida em: ${nao.join(", ")}`] : [],
         ...amostra(["Categoria", "Linha da DRE"], vis),
-        aplicar: async () => { await salvarConfig({ dre_map: mapa as Json }); return `${vis.length} classificações`; },
+        aplicar: async () => { await salvarConfig({ dre_map: mapa as NonNullable<Json> }); return `${vis.length} classificações`; },
       };
     },
   },

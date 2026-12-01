@@ -118,7 +118,7 @@ function CartoesPage() {
       ...agg,
       porCompetencia: agg.porCompetencia.map((row) => ({
         ...row,
-        competencia: chaveParaCompetenciaUi(String(row.competencia)),
+        competencia: chaveParaCompetenciaUi(String(row["competencia"])),
       })),
     };
   }, [faturas.data, itensLote.data]);
