@@ -18,3 +18,6 @@
 - [x] Tornar a Projeção somente de consulta para valores por item, sem edição de reajustes.
 - [x] Manter índices padrão, premissas e importação na Projeção.
 - [x] Validar Projeção sem reajustes por item e edição exclusiva em Reajustes.
+
+- [x] Melhorar a leitura do crescimento anual e a comparação entre anos na Projeção, sem alterar cálculos.
+- [x] Conferir gráficos em Escritório e Pessoal, no computador e no celular.

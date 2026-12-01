@@ -29,3 +29,4 @@
 - Do 2º reajuste em diante, o `fator` de `src/lib/calc.ts` usa `config.premissas` (% por ano, entradas/saídas, padrão = índice padrão); o 1º reajuste usa a regra do item/categoria, para a Projeção e todas as abas baterem.
 
 - Keep card chart presentation in `src/components/graficos-cartoes.tsx` and reuse the existing aggregates without changing financial calculations, so visualization modes always share the same values.
+- Keep projection charts in `src/components/graficos-projecao.tsx`, receiving annual adjusted and unadjusted totals from the route's existing calculation; this keeps visual comparisons consistent with the tables without duplicating financial logic.

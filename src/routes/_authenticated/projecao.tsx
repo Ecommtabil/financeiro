@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LinkImportar } from "@/components/link-importar";
+import { GraficosProjecao } from "@/components/graficos-projecao";
 import { useArea, usePeriodo } from "@/components/app-shell";
 import { useConfig, useSalvarConfig, type Config } from "@/lib/config";
 import { useLista } from "@/lib/dados";
@@ -144,6 +145,8 @@ function Projecao() {
           </div>
         ))}
       </div>
+
+      <GraficosProjecao key={area} pessoal={area === "PESSOAL"} anoSelecionado={ano} anos={anosAnalise.map((a) => ({ ano: a.ano, com: calc.doAno(a.ano, "com"), sem: calc.doAno(a.ano, "sem") }))} />
 
       <TabelaLinhas titulo="Resumo por ano" colunas={anosAnalise.map((a) => ({ rotulo: String(a.ano), t: calc.doAno(a.ano, "com") }))} acumulada linhas={LINHAS} />
       <TabelaLinhas titulo={`Mês a mês · ${ano}`} colunas={calc.mesesAno.map((m) => ({ rotulo: formatarMes(m.ano, m.mes), t: calc.porMes.get(chaveMes(m))!.com }))} total linhas={LINHAS} />
