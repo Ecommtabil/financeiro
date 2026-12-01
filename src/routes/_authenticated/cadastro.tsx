@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { LinkImportar } from "@/components/link-importar";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Download, FileSpreadsheet, ListFilter, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, CreditCard, Download, FileSpreadsheet, ListFilter, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,7 +23,6 @@ import { BotaoListas, SelDia, SelLista } from "@/components/listas-cadastro";
 import { valorBase, valorSaida } from "@/lib/calc";
 import { CalendarRange } from "lucide-react";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
-import { FaturaCartao } from "@/components/fatura-cartao";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { daArea, usePeriodo, type Area } from "@/components/app-shell";
@@ -68,7 +67,7 @@ function Cadastro() {
             <TabsTrigger value="entradas-pes">Entradas pessoais</TabsTrigger>
             <TabsTrigger value="saidas-esc">Saídas do escritório</TabsTrigger>
             <TabsTrigger value="saidas-pes">Saídas pessoais</TabsTrigger>
-            <TabsTrigger value="fatura-cartao">Fatura de cartão</TabsTrigger>
+            <TabsTrigger value="fatura-cartao">Cartões</TabsTrigger>
           </TabsList>
           <div className="ml-auto"><BotaoListas /></div>
           <div className="relative w-72">
@@ -80,7 +79,16 @@ function Cadastro() {
         <TabsContent value="entradas-pes"><Pessoais busca={busca} /></TabsContent>
         <TabsContent value="saidas-esc"><Saidas busca={busca} area="ESCRITORIO" /></TabsContent>
         <TabsContent value="saidas-pes"><Saidas busca={busca} area="PESSOAL" /></TabsContent>
-        <TabsContent value="fatura-cartao"><FaturaCartao busca={busca} /></TabsContent>
+        <TabsContent value="fatura-cartao">
+          <div className="surface-card mt-4 flex flex-wrap items-center gap-4 p-6">
+            <CreditCard className="size-8 text-primary" />
+            <div className="mr-auto">
+              <p className="font-medium">Controle de cartões</p>
+              <p className="text-sm text-muted-foreground">Importação de PDF, parcelas e consolidado nos demonstrativos ficam no módulo Cartões.</p>
+            </div>
+            <Button asChild><Link to="/cartoes">Abrir Cartões</Link></Button>
+          </div>
+        </TabsContent>
       </Tabs>
     </div>
   );

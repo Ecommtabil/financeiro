@@ -15,6 +15,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedBalancoRouteImport } from './routes/_authenticated/balanco'
 import { Route as AuthenticatedCadastroRouteImport } from './routes/_authenticated/cadastro'
 import { Route as AuthenticatedCarteiraRouteImport } from './routes/_authenticated/carteira'
+import { Route as AuthenticatedCartoesRouteImport } from './routes/_authenticated/cartoes'
 import { Route as AuthenticatedContasRouteImport } from './routes/_authenticated/contas'
 import { Route as AuthenticatedDreRouteImport } from './routes/_authenticated/dre'
 import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticated/importar'
@@ -50,6 +51,11 @@ const AuthenticatedCadastroRoute = AuthenticatedCadastroRouteImport.update({
 const AuthenticatedCarteiraRoute = AuthenticatedCarteiraRouteImport.update({
   id: '/carteira',
   path: '/carteira',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCartoesRoute = AuthenticatedCartoesRouteImport.update({
+  id: '/cartoes',
+  path: '/cartoes',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedContasRoute = AuthenticatedContasRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/balanco': typeof AuthenticatedBalancoRoute
   '/cadastro': typeof AuthenticatedCadastroRoute
   '/carteira': typeof AuthenticatedCarteiraRoute
+  '/cartoes': typeof AuthenticatedCartoesRoute
   '/contas': typeof AuthenticatedContasRoute
   '/dre': typeof AuthenticatedDreRoute
   '/importar': typeof AuthenticatedImportarRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/balanco': typeof AuthenticatedBalancoRoute
   '/cadastro': typeof AuthenticatedCadastroRoute
   '/carteira': typeof AuthenticatedCarteiraRoute
+  '/cartoes': typeof AuthenticatedCartoesRoute
   '/contas': typeof AuthenticatedContasRoute
   '/dre': typeof AuthenticatedDreRoute
   '/importar': typeof AuthenticatedImportarRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/_authenticated/balanco': typeof AuthenticatedBalancoRoute
   '/_authenticated/cadastro': typeof AuthenticatedCadastroRoute
   '/_authenticated/carteira': typeof AuthenticatedCarteiraRoute
+  '/_authenticated/cartoes': typeof AuthenticatedCartoesRoute
   '/_authenticated/contas': typeof AuthenticatedContasRoute
   '/_authenticated/dre': typeof AuthenticatedDreRoute
   '/_authenticated/importar': typeof AuthenticatedImportarRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/balanco'
     | '/cadastro'
     | '/carteira'
+    | '/cartoes'
     | '/contas'
     | '/dre'
     | '/importar'
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/balanco'
     | '/cadastro'
     | '/carteira'
+    | '/cartoes'
     | '/contas'
     | '/dre'
     | '/importar'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/_authenticated/balanco'
     | '/_authenticated/cadastro'
     | '/_authenticated/carteira'
+    | '/_authenticated/cartoes'
     | '/_authenticated/contas'
     | '/_authenticated/dre'
     | '/_authenticated/importar'
@@ -228,6 +240,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCarteiraRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/cartoes': {
+      id: '/_authenticated/cartoes'
+      path: '/cartoes'
+      fullPath: '/cartoes'
+      preLoaderRoute: typeof AuthenticatedCartoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/contas': {
       id: '/_authenticated/contas'
       path: '/contas'
@@ -284,6 +303,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBalancoRoute: typeof AuthenticatedBalancoRoute
   AuthenticatedCadastroRoute: typeof AuthenticatedCadastroRoute
   AuthenticatedCarteiraRoute: typeof AuthenticatedCarteiraRoute
+  AuthenticatedCartoesRoute: typeof AuthenticatedCartoesRoute
   AuthenticatedContasRoute: typeof AuthenticatedContasRoute
   AuthenticatedDreRoute: typeof AuthenticatedDreRoute
   AuthenticatedImportarRoute: typeof AuthenticatedImportarRoute
@@ -298,6 +318,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBalancoRoute: AuthenticatedBalancoRoute,
   AuthenticatedCadastroRoute: AuthenticatedCadastroRoute,
   AuthenticatedCarteiraRoute: AuthenticatedCarteiraRoute,
+  AuthenticatedCartoesRoute: AuthenticatedCartoesRoute,
   AuthenticatedContasRoute: AuthenticatedContasRoute,
   AuthenticatedDreRoute: AuthenticatedDreRoute,
   AuthenticatedImportarRoute: AuthenticatedImportarRoute,
