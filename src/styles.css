@@ -75,7 +75,7 @@
 :root {
   --radius: 0.625rem;
 
-  --background: oklch(0.972 0.012 250);
+  --background: oklch(0.967 0.001 286);
   --foreground: oklch(0.22 0.05 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.22 0.05 260);
@@ -231,8 +231,6 @@
 
   body {
     background-color: var(--color-background);
-    background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in oklab, var(--color-chart-2) 14%, transparent), transparent 70%), radial-gradient(900px 400px at -10% 0%, color-mix(in oklab, var(--color-primary) 8%, transparent), transparent 70%);
-    background-attachment: fixed;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

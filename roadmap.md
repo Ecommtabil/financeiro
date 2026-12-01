@@ -21,3 +21,7 @@
 
 - [x] Melhorar a leitura do crescimento anual e a comparação entre anos na Projeção, sem alterar cálculos.
 - [x] Conferir gráficos em Escritório e Pessoal, no computador e no celular.
+
+- [x] Adicionar opção Pizza aos gastos por categoria de Cartões e conferir os modos.
+- [x] Substituir provisoriamente o fundo azul claro por cinza neutro.
+- [ ] Aplicar a cor definitiva do fundo (aguarda escolha do usuário).

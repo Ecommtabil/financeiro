@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
-import { BarChart3, Layers, ListOrdered } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
+import { BarChart3, ChartPie, Layers, ListOrdered } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { formatarBRL, formatarNumero } from "@/lib/format";
@@ -17,7 +17,7 @@ function Dica() {
 
 export function GraficosCartoes({ evolucao, categorias }: { evolucao: Evolucao[]; categorias: AgregadoCategoria }) {
   const [comparar, setComparar] = useState(false);
-  const [mensal, setMensal] = useState(false);
+  const [modoCategoria, setModoCategoria] = useState<"ranking" | "mensal" | "pizza">("pizza");
   const total = evolucao.reduce((soma, item) => soma + item.Total, 0);
   const configAreas = { Escritório: { label: "Escritório", color: "var(--color-office)" }, Pessoal: { label: "Pessoal", color: "var(--color-personal)" } };
   const configCategorias = Object.fromEntries(categorias.categoriasTop.map((categoria, i) => [categoria, { label: categoria, color: cores[i % cores.length] ?? cores[0] }]));
@@ -50,14 +50,22 @@ export function GraficosCartoes({ evolucao, categorias }: { evolucao: Evolucao[]
     <section className="min-w-0 border-b border-border pb-6" aria-label="Gastos por categoria">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="text-lg font-semibold">Gastos por categoria</h2><p className="mt-1 text-xs text-muted-foreground">Lançamentos incluídos · faturas confirmadas</p></div>
-        <div className="flex gap-1" role="group" aria-label="Visualização das categorias">
-          <Button size="sm" variant={mensal ? "ghost" : "secondary"} aria-pressed={!mensal} onClick={() => setMensal(false)}><ListOrdered className="size-4" />Ranking</Button>
-          <Button size="sm" variant={mensal ? "secondary" : "ghost"} aria-pressed={mensal} onClick={() => setMensal(true)}><BarChart3 className="size-4" />Mensal</Button>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Visualização das categorias">
+          <Button size="sm" variant={modoCategoria === "pizza" ? "secondary" : "ghost"} aria-pressed={modoCategoria === "pizza"} onClick={() => setModoCategoria("pizza")}><ChartPie className="size-4" />Pizza</Button>
+          <Button size="sm" variant={modoCategoria === "ranking" ? "secondary" : "ghost"} aria-pressed={modoCategoria === "ranking"} onClick={() => setModoCategoria("ranking")}><ListOrdered className="size-4" />Ranking</Button>
+          <Button size="sm" variant={modoCategoria === "mensal" ? "secondary" : "ghost"} aria-pressed={modoCategoria === "mensal"} onClick={() => setModoCategoria("mensal")}><BarChart3 className="size-4" />Mensal</Button>
         </div>
       </div>
       <div className="mt-5"><p className="text-xs text-muted-foreground">Total por categorias</p><p className="num mt-1 text-2xl font-semibold">{formatarBRL(categorias.total)}</p></div>
       {categorias.porCategoria.length ? <>
-        {mensal ? <ChartContainer config={configCategorias} className="mt-6 h-72 w-full aspect-auto" aria-label="Categorias por competência">
+        {modoCategoria === "pizza" ? <ChartContainer config={{ total: { label: "Total", color: cores[0] } }} className="mt-6 h-72 w-full aspect-auto" aria-label="Participação dos gastos por categoria em pizza">
+          <PieChart accessibilityLayer>
+            <ChartTooltip content={<ChartTooltipContent className="min-w-48 bg-popover p-3" hideLabel formatter={(valor, nome, item) => <div className="grid gap-2"><span className="font-medium">{String(nome)}</span><span className="num">{formatarBRL(Number(valor))} · {formatarNumero(Number(item.payload.pct), 1)}%</span></div>} />} />
+            <Pie data={categorias.porCategoria} dataKey="total" nameKey="categoria" cx="50%" cy="50%" outerRadius="88%" paddingAngle={2} stroke="var(--color-background)" strokeWidth={2} isAnimationActive={false}>
+              {categorias.porCategoria.map((categoria, i) => <Cell key={categoria.categoria} fill={cores[i % cores.length]} />)}
+            </Pie>
+          </PieChart>
+        </ChartContainer> : modoCategoria === "mensal" ? <ChartContainer config={configCategorias} className="mt-6 h-72 w-full aspect-auto" aria-label="Categorias por competência">
           <BarChart data={categorias.porCompetencia} barSize={44} margin={{ top: 12, right: 12, left: 0, bottom: 8 }} accessibilityLayer>
             <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 5" />
             <XAxis dataKey="competencia" axisLine={false} tickLine={false} tickMargin={12} />
@@ -76,7 +84,7 @@ export function GraficosCartoes({ evolucao, categorias }: { evolucao: Evolucao[]
         </ChartContainer>}
         <div className="mt-4 max-h-52 overflow-y-auto">
           <table className="w-full text-xs"><thead className="sticky top-0 bg-background"><tr className="border-b border-border text-muted-foreground"><th className="py-2 text-left font-medium">Categoria</th><th className="py-2 text-right font-medium">Total</th><th className="py-2 pl-3 text-right font-medium">Participação</th></tr></thead>
-            <tbody>{categorias.porCategoria.map((categoria) => <tr key={categoria.categoria} className="border-b border-border/50"><td className="py-2 pr-2">{categoria.categoria}</td><td className="num py-2 text-right whitespace-nowrap">{formatarBRL(categoria.total)}</td><td className="num py-2 pl-3 text-right">{formatarNumero(categoria.pct, 1)}%</td></tr>)}</tbody>
+            <tbody>{categorias.porCategoria.map((categoria, i) => <tr key={categoria.categoria} className="border-b border-border/50"><td className="py-2 pr-2"><span className="flex items-center gap-2"><svg className="size-2.5 shrink-0" aria-hidden="true" viewBox="0 0 10 10"><rect width="10" height="10" rx="2" fill={cores[i % cores.length]} /></svg>{categoria.categoria}</span></td><td className="num py-2 text-right whitespace-nowrap">{formatarBRL(categoria.total)}</td><td className="num py-2 pl-3 text-right">{formatarNumero(categoria.pct, 1)}%</td></tr>)}</tbody>
           </table>
         </div>
       </> : <p className="flex h-72 items-center justify-center text-sm text-muted-foreground">Nenhum gasto por categoria.</p>}
