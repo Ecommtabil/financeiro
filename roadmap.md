@@ -24,4 +24,4 @@
 
 - [x] Adicionar opção Pizza aos gastos por categoria de Cartões e conferir os modos.
 - [x] Substituir provisoriamente o fundo azul claro por cinza neutro.
-- [ ] Aplicar a cor definitiva do fundo (aguarda escolha do usuário).
+- [x] Confirmar cinza neutro como cor definitiva do fundo, já aplicada.
