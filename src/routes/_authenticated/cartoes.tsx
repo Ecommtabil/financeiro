@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, CreditCard, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
+import { GraficosCartoes } from "@/components/graficos-cartoes";
 import { ControleParcelasCartao } from "@/components/controle-parcelas-cartao";
 import { FaturaCartao } from "@/components/fatura-cartao";
 import { BotaoExcluir } from "@/components/botao-excluir";
@@ -35,17 +35,15 @@ import {
   type TipoFatura,
 } from "@/lib/fatura-cartao";
 
-const CORES_CAT = [
-  "var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)",
-  "var(--color-chart-4)", "var(--color-chart-5)", "var(--color-primary)",
-  "var(--color-muted-foreground)", "var(--color-accent-foreground)", "var(--color-border)",
-];
-
 export const Route = createFileRoute("/_authenticated/cartoes")({
   head: () => ({
     meta: [
       { title: "Cartões · Fluxo Escritório & Casa" },
       { name: "description", content: "Controle de faturas de cartão separado dos demonstrativos." },
+      { property: "og:title", content: "Cartões · Fluxo Escritório & Casa" },
+      { property: "og:description", content: "Acompanhe faturas, gastos por categoria e parcelas dos seus cartões." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: CartoesPage,
@@ -197,91 +195,8 @@ function CartoesPage() {
           ) : null}
         </div>
 
-        <div className="space-y-4">
-          <div className="grid gap-4 xl:grid-cols-2">
-            <div className="surface-card p-4">
-              <p className="label-eyebrow">Evolução das faturas</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Totais por competência{cartaoId ? " deste cartão" : ""} — Escritório e Pessoal.
-              </p>
-              {evolucao.length ? (
-                <div className="mt-3 h-64 w-full">
-                  <ResponsiveContainer>
-                    <BarChart data={evolucao} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
-                      <XAxis dataKey="competencia" tickLine={false} axisLine={false} fontSize={11} />
-                      <YAxis tickFormatter={(v: number) => formatarBRL(v).replace(/\s/g, "")} tickLine={false} axisLine={false} width={72} fontSize={11} />
-                      <Tooltip
-                        formatter={(v) => formatarBRL(Number(v))}
-                        contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 10 }}
-                      />
-                      <Legend />
-                      <Bar dataKey="Escritório" stackId="a" fill="var(--color-chart-1)" radius={[0, 0, 0, 0]} />
-                      <Bar dataKey="Pessoal" stackId="a" fill="var(--color-chart-2)" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="mt-4 text-sm text-muted-foreground">Confirme faturas para ver a evolução.</p>
-              )}
-            </div>
-
-            <div className="surface-card p-4">
-              <p className="label-eyebrow">Gastos por categoria</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Detalhe dos lançamentos{cartaoId ? " deste cartão" : ""} — top categorias por competência.
-              </p>
-              {porCategoria.porCompetencia.length ? (
-                <>
-                  <div className="mt-3 h-64 w-full">
-                    <ResponsiveContainer>
-                      <BarChart data={porCategoria.porCompetencia} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                        <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
-                        <XAxis dataKey="competencia" tickLine={false} axisLine={false} fontSize={11} />
-                        <YAxis tickFormatter={(v: number) => formatarBRL(v).replace(/\s/g, "")} tickLine={false} axisLine={false} width={72} fontSize={11} />
-                        <Tooltip
-                          formatter={(v) => formatarBRL(Number(v))}
-                          contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 10 }}
-                        />
-                        <Legend />
-                        {porCategoria.categoriasTop.map((cat, idx) => (
-                          <Bar
-                            key={cat}
-                            dataKey={cat}
-                            stackId="cat"
-                            fill={CORES_CAT[idx % CORES_CAT.length]}
-                            radius={idx === porCategoria.categoriasTop.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
-                          />
-                        ))}
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="mt-3 max-h-40 overflow-y-auto">
-                    <table className="w-full text-xs">
-                      <thead>
-                        <tr className="border-b border-border text-left text-muted-foreground">
-                          <th className="py-1">Categoria</th>
-                          <th className="py-1 text-right">Total</th>
-                          <th className="py-1 text-right">%</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {porCategoria.porCategoria.map((c) => (
-                          <tr key={c.categoria} className="border-b border-border/50">
-                            <td className="py-1">{c.categoria}</td>
-                            <td className="num py-1 text-right">{formatarBRL(c.total)}</td>
-                            <td className="num py-1 text-right">{c.pct}%</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              ) : (
-                <p className="mt-4 text-sm text-muted-foreground">Confirme faturas com categorias para ver o ranking.</p>
-              )}
-            </div>
-          </div>
+        <div className="min-w-0 space-y-6">
+          <GraficosCartoes evolucao={evolucao} categorias={porCategoria} />
 
           <ControleParcelasCartao
             cartoes={(cartoes.data ?? []).map((c) => ({ id: c.id, nome: c.nome }))}
