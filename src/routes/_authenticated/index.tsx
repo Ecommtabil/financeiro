@@ -4,8 +4,9 @@ import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import { Building2, CalendarDays, House, Landmark, Users } from "lucide-react";
+import { Building2, CalendarDays, House, Info, Landmark, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useArea, usePeriodo } from "@/components/app-shell";
 import { useConfig } from "@/lib/config";
@@ -185,7 +186,20 @@ function Pessoal(p: PainelProps & { saldoBancos: number }) {
       <Indicador titulo="Entradas pessoais" valor={formatarBRL(atual.EP)} />
       <Indicador titulo="Saídas pessoais" valor={formatarBRL(atual.SP)} detalhe={`${pct(atual.SP, atual.L + atual.EP)} do que entra`} />
       <Indicador titulo="Reserva do mês" valor={formatarBRL(atual.R)} destaque={atual.R < 0 ? "negativo" : "positivo"} />
-      <Indicador titulo="Reserva acumulada" valor={formatarBRL(acumulada)} detalhe="desde o início do horizonte" destaque={acumulada < 0 ? "negativo" : undefined} />
+      <Indicador titulo="Reserva acumulada" valor={formatarBRL(acumulada)} detalhe={`acumulada até ${formatarMes(mes.ano, mes.mes)}`} destaque={acumulada < 0 ? "negativo" : undefined} icone={
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label="Entenda a reserva acumulada" title="Entenda a reserva acumulada"><Info className="size-4" /></Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] space-y-3 text-sm" align="end">
+            <h2 className="font-semibold">O que é a reserva acumulada?</h2>
+            <p>É a soma das reservas mensais desde {formatarMes(horizonte.primeiro.ano, horizonte.primeiro.mes)} até {formatarMes(mes.ano, mes.mes)}, incluindo o mês selecionado e os meses anteriores, mesmo fora do período exibido.</p>
+            <div className="border-y py-3 font-medium">Reserva do mês = Lucro do escritório + Entradas pessoais − Saídas pessoais.</div>
+            <p>Meses positivos aumentam a reserva; meses negativos reduzem o acumulado.</p>
+            <p className="text-muted-foreground">É um resultado previsto pelos cadastros e reajustes, não dinheiro disponível em conta. Não inclui o saldo bancário da base zero nem depende das baixas de recebimentos e pagamentos.</p>
+          </PopoverContent>
+        </Popover>
+      } />
       <Indicador titulo="Saldo em bancos" valor={formatarBRL(saldoBancos)} detalhe="saldo atual" />
     </div>
     <div className="grid gap-4 xl:grid-cols-2"><Medidor titulo="Pagamentos pessoais" dados={medPagar} /><Medidor titulo="Entradas pessoais" dados={medReceber} /></div>
