@@ -25,3 +25,6 @@
 - [x] Adicionar opção Pizza aos gastos por categoria de Cartões e conferir os modos.
 - [x] Substituir provisoriamente o fundo azul claro por cinza neutro.
 - [x] Confirmar cinza neutro como cor definitiva do fundo, já aplicada.
+
+- [x] Restringir base zero ao cadastro, sem DRE nem transporte de saldos.
+- [x] Validar acumulados a partir de Y0 e navegação nos períodos.

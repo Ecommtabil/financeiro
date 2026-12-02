@@ -18,7 +18,7 @@ import {
   type Conta, type Dados, type SituacaoConta,
 } from "@/lib/calc";
 import { formatarBRL, formatarMes } from "@/lib/format";
-import type { MesRef } from "@/lib/horizonte";
+import { mesesOperacionais, type MesRef } from "@/lib/horizonte";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
@@ -167,12 +167,13 @@ function Escritorio(p: PainelProps) {
 
 function Pessoal(p: PainelProps & { saldoBancos: number }) {
   const { dados, cfg, horizonte, mes, mesesAno, atual, totais, receber, pagar, mapa, saldoBancos } = p;
-  const ateMes = horizonte.meses.filter((m) => chaveMes(m) <= chaveMes(mes));
+  const mesesFinanceiros = mesesOperacionais(horizonte);
+  const ateMes = mesesFinanceiros.filter((m) => chaveMes(m) <= chaveMes(mes));
   const acumulada = soma(ateMes.map((m) => totais.get(chaveMes(m))?.R ?? 0));
-  let rodando = soma(horizonte.meses.filter((m) => chaveMes(m) < `${mes.ano}-01`).map((m) => totais.get(chaveMes(m))?.R ?? 0));
+  let rodando = soma(mesesFinanceiros.filter((m) => chaveMes(m) < `${mes.ano}-01`).map((m) => totais.get(chaveMes(m))?.R ?? 0));
   const serie = mesesAno.map((m) => { const valor = totais.get(chaveMes(m))?.R ?? 0; rodando += valor; return { nome: formatarMes(m.ano, m.mes), valor, acumulado: rodando }; });
   let rodandoHorizonte = 0;
-  const serieHorizonte = horizonte.meses.map((m) => { const valor = totais.get(chaveMes(m))?.R ?? 0; rodandoHorizonte += valor; return { nome: formatarMes(m.ano, m.mes), valor, acumulado: rodandoHorizonte }; });
+  const serieHorizonte = mesesFinanceiros.map((m) => { const valor = totais.get(chaveMes(m))?.R ?? 0; rodandoHorizonte += valor; return { nome: formatarMes(m.ano, m.mes), valor, acumulado: rodandoHorizonte }; });
   const medPagar = faixas(pagar, mapa), medReceber = faixas(receber, mapa);
   const despesas: Record<string, number> = {};
   for (const s of dados.saidas.filter((x) => destinoSaida(x) === "PESSOAL")) {
@@ -193,7 +194,7 @@ function Pessoal(p: PainelProps & { saldoBancos: number }) {
           </PopoverTrigger>
           <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] space-y-3 text-sm" align="end">
             <h2 className="font-semibold">O que é a reserva acumulada?</h2>
-            <p>É a soma das reservas mensais desde {formatarMes(horizonte.primeiro.ano, horizonte.primeiro.mes)} até {formatarMes(mes.ano, mes.mes)}, incluindo o mês selecionado e os meses anteriores, mesmo fora do período exibido.</p>
+            <p>É a soma das reservas mensais desde {formatarMes(horizonte.y0, 1)} até {formatarMes(mes.ano, mes.mes)}, incluindo os meses anteriores, mesmo fora do período exibido. O período base zero é somente cadastral e não entra nessa soma.</p>
             <div className="border-y py-3 font-medium">Reserva do mês = Lucro do escritório + Entradas pessoais − Saídas pessoais.</div>
             <p>Meses positivos aumentam a reserva; meses negativos reduzem o acumulado.</p>
             <p className="text-muted-foreground">É um resultado previsto pelos cadastros e reajustes, não dinheiro disponível em conta. Não inclui o saldo bancário da base zero nem depende das baixas de recebimentos e pagamentos.</p>

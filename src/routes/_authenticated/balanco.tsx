@@ -8,7 +8,7 @@ import { BotaoImportarPat, CampoNum, CampoTxt, Ind, Op, selectCls } from "@/comp
 import { useConfig } from "@/lib/config";
 import { useLista } from "@/lib/dados";
 import { formatarBRL, formatarMes } from "@/lib/format";
-import { caixaProjetado, chaveMes, evolucaoDivida, evolucaoInvestimento, pareceDivida, saldosAtuais, type Bem, type Divida } from "@/lib/calc";
+import { caixaProjetado, chaveMes, evolucaoDivida, evolucaoInvestimento, pareceDivida, type Bem, type Divida } from "@/lib/calc";
 import { useBaixas, useSaldos } from "@/lib/situacao";
 import { useAtualizarPat, useExcluirPat, useInserirPat, useListaPat } from "@/lib/patrimonio";
 
@@ -41,9 +41,9 @@ function Balanco() {
     const invD = inv.data.filter((x) => daArea(x.destino, area)), bensD = bens.data.filter((x) => daArea(x.destino, area)), divD = div.data.filter((x) => daArea(x.destino, area));
     const d = { entradas: ent.data, saidas: sai.data, pessoais: pes.data };
     const caixa = caixaProjetado(d, cfg, h, saldos.data, baixas.data);
-    const caixa0 = [...saldosAtuais(saldos.data, baixas.data).values()].reduce((t, x) => t + x.atual, 0);
+    const caixa0 = 0;
     const fins = colunas.map((c) => chaveMes(c.meses[c.meses.length - 1]!));
-    const rotulos = ["Base zero", ...colunas.map((c) => (c.meses.length === 1 ? `Fim ${c.rotulo}` : `Fim ${c.rotulo}`))];
+    const rotulos = [`Início de ${h.y0}`, ...colunas.map((c) => `Fim ${c.rotulo}`)];
 
     const tipos = [...new Set(invD.map((i) => i.tipo))].sort();
     const evoI = invD.map((i) => ({ i, e: evolucaoInvestimento(i, sai.data, cfg, h) }));
@@ -95,14 +95,14 @@ function Balanco() {
         </div>
       </div>
 
-      {calc.semSaldo && <Aviso>Nenhum saldo bancário foi informado: o caixa parte de zero. Informe os saldos na aba Situação atual.</Aviso>}
+      <Aviso>O caixa projetado começa em zero em {h.y0}, sem transportar saldos da base cadastral.</Aviso>
 
       <div className="surface-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-5 py-4">
-        <Ind rotulo="Ativo na base zero" v={calc.ativo[0]!} /><Op>−</Op>
-        <Ind rotulo="Passivo na base zero" v={calc.passivo[0]!} /><Op>=</Op>
-        <Ind rotulo="PL na base zero" v={calc.pl[0]!} forte />
+        <Ind rotulo="Ativo inicial" v={calc.ativo[0]!} /><Op>−</Op>
+        <Ind rotulo="Passivo inicial" v={calc.passivo[0]!} /><Op>=</Op>
+        <Ind rotulo="PL inicial" v={calc.pl[0]!} forte />
         <span className="mx-2 h-8 w-px bg-border" />
-        <Ind rotulo="PL no fim do período" v={calc.pl[ult]!} forte extra={`${difPL >= 0 ? "+" : "−"}${formatarBRL(Math.abs(difPL))} contra a base zero`} />
+        <Ind rotulo="PL no fim do período" v={calc.pl[ult]!} forte extra={`${difPL >= 0 ? "+" : "−"}${formatarBRL(Math.abs(difPL))} contra o início de ${h.y0}`} />
       </div>
 
       <div className="overflow-x-auto rounded-lg border bg-card">

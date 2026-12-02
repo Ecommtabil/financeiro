@@ -30,3 +30,4 @@
 
 - Keep card chart presentation in `src/components/graficos-cartoes.tsx` and reuse the existing aggregates without changing financial calculations, so visualization modes always share the same values.
 - Keep projection charts in `src/components/graficos-projecao.tsx`, receiving annual adjusted and unadjusted totals from the route's existing calculation; this keeps visual comparisons consistent with the tables without duplicating financial logic.
+- Use `mesesOperacionais` for financial movements and accumulated projections, and keep the base phase in Cadastro; this prevents cadastral months and opening cash from entering later statements while preserving adjustment references.

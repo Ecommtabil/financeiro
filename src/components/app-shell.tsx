@@ -72,7 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     () => (config?.base_data ? calcularHorizonte(config.base_data, config.anos_projecao, config.incluir_restante) : null),
     [config],
   );
-  const fases = horizonte ? (["base", "ano1", "projecao"] as Fase[]).filter((f) => anosDaFase(horizonte, f).length) : [];
+  const fases = horizonte ? (["base", "ano1", "projecao"] as Fase[]).filter((f) => f === "base" || anosDaFase(horizonte, f).length) : [];
   const faseEf: Fase = fases.includes(fase) ? fase : (fases[0] ?? "ano1");
   const anosPeriodo = useMemo(() => (horizonte ? anosDaFase(horizonte, faseEf) : []), [horizonte, faseEf]);
   const periodo: Periodo = faseEf === "projecao"
@@ -88,6 +88,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     : pathname.startsWith("/reajustes") ? "reajustes"
     : pathname.startsWith("/projecao") ? "projecao"
     : abaAtual ? "analise" : "outro";
+  useEffect(() => {
+    if (faseEf === "base" && (modulo === "analise" || modulo === "projecao")) {
+      navigate({ to: "/cadastro", replace: true });
+    }
+  }, [faseEf, modulo, navigate]);
   // Na área Pessoal, só Dashboard e Carteira ficam visíveis; as outras abas voltam ao Dashboard.
   const abasVisiveis = area === "PESSOAL" ? ABAS.filter((a) => "pessoal" in a && a.pessoal) : ABAS.filter((a) => !("soPessoal" in a));
   useEffect(() => {
@@ -129,7 +134,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {fases.map((f) => (
-                        <SelectItem key={f} value={f}>{ROT_FASE[f]} · {anosDaFase(horizonte, f).map((a) => a.rotuloPeriodo).join(f === "projecao" ? "–" : ", ").replace(/–.*–/, "–")}</SelectItem>
+                        <SelectItem key={f} value={f}>{ROT_FASE[f]} · {f === "base" ? `${horizonte.base.ano} · Cadastro` : anosDaFase(horizonte, f).map((a) => a.rotuloPeriodo).join(f === "projecao" ? "–" : ", ").replace(/–.*–/, "–")}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -198,7 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           ) : null}
         </header>
-        <main className="min-w-0">{children}</main>
+        <main className="min-w-0">{faseEf === "base" && (modulo === "analise" || modulo === "projecao") ? null : children}</main>
       </div>
       <ModalBaseZero aberto={obrigatorio || modal} obrigatorio={obrigatorio} config={config} onFechar={() => setModal(false)} />
       </EditorDemonstrativoProvider>

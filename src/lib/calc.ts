@@ -3,6 +3,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import type { Config } from "./config";
 import type { Entrada, EntradaPessoal, Saida } from "./dados";
 import type { Horizonte, MesRef } from "./horizonte";
+import { mesesOperacionais } from "./horizonte";
 
 export type Regra = { indice?: number; sobe?: boolean };
 export const chaveMes = (m: MesRef) => `${m.ano}-${String(m.mes).padStart(2, "0")}`;
@@ -99,6 +100,7 @@ const add = (o: Record<string, number>, k: string, v: number) => { o[k] = (o[k] 
 export type Dados = { entradas: Entrada[]; saidas: Saida[]; pessoais: EntradaPessoal[] };
 
 export function totaisDoMes(m: MesRef, d: Dados, cfg: Config, h: Horizonte): TotaisMes {
+  if (m.ano < h.y0) return vazio();
   const k = chaveMes(m), t = vazio(), rm = cfg.reajuste_mes;
   for (const e of d.entradas) {
     const v = valorEntrada(e, k);
@@ -141,7 +143,7 @@ export function somar(lista: TotaisMes[]): TotaisMes {
 
 /** Totais de todos os meses do horizonte, na ordem. */
 export function totaisHorizonte(d: Dados, cfg: Config, h: Horizonte): Map<string, TotaisMes> {
-  return new Map(h.meses.map((m) => [chaveMes(m), totaisDoMes(m, d, cfg, h)]));
+  return new Map(mesesOperacionais(h).map((m) => [chaveMes(m), totaisDoMes(m, d, cfg, h)]));
 }
 
 // ---------- contas do mês, baixas, saldos e caixa projetado ----------
@@ -153,6 +155,7 @@ export type SituacaoConta = "Baixado" | "Vencido" | "Em aberto";
 
 /** A receber (entradas ativas + pessoais) e a pagar (saídas) do mês, com valor projetado (reajustado). */
 export function contasDoMes(m: MesRef, d: Dados, cfg: Config, h: Horizonte): { receber: Conta[]; pagar: Conta[] } {
+  if (m.ano < h.y0) return { receber: [], pagar: [] };
   const k = chaveMes(m), rm = cfg.reajuste_mes, receber: Conta[] = [], pagar: Conta[] = [];
   for (const e of d.entradas) {
     const v = valorEntrada(e, k);
@@ -193,12 +196,13 @@ export function saldosAtuais(saldos: Saldo[], baixas: Baixa[]): Map<string, { in
   return r;
 }
 
-/** Caixa no fim do mês M = saldo atual total + Σ(a receber em aberto − a pagar em aberto) do início do horizonte até M. */
+/** Caixa projetado começa em zero em Y0, sem transportar saldos ou movimentos da base cadastral. */
 export function caixaProjetado(d: Dados, cfg: Config, h: Horizonte, saldos: Saldo[], baixas: Baixa[]): Map<string, number> {
   const mb = mapaBaixas(baixas);
-  let caixa = [...saldosAtuais(saldos, baixas).values()].reduce((t, x) => t + x.atual, 0);
+  void saldos; // Saldos cadastrados continuam na Situação atual, sem compor a projeção.
+  let caixa = 0;
   const r = new Map<string, number>();
-  for (const m of h.meses) {
+  for (const m of mesesOperacionais(h)) {
     const { receber, pagar } = contasDoMes(m, d, cfg, h);
     const aberto = (l: Conta[]) => l.reduce((t, c) => t + (mb.has(chaveBaixa(c.tipo, c.id, c.mes)) ? 0 : c.valor), 0);
     caixa += aberto(receber) - aberto(pagar);
@@ -249,7 +253,7 @@ export function evolucaoInvestimento(i: Investimento, saidas: Saida[], cfg: Conf
   const s = i.saida_id ? saidas.find((x) => x.id === i.saida_id) : undefined;
   const r = new Map<string, MesInvest>();
   let saldo = Number(i.saldo_inicial);
-  for (const m of h.meses) {
+  for (const m of mesesOperacionais(h)) {
     const rendimento = saldo * Number(i.taxa) / 100;
     const aporte = i.saida_id ? (s ? valorSaidaProjetado(s, m, cfg, h) : 0) : Number(i.aporte_fixo);
     saldo += rendimento + aporte;
@@ -263,7 +267,7 @@ export function evolucaoDivida(d: Divida, saidas: Saida[], cfg: Config, h: Horiz
   const s = d.saida_id ? saidas.find((x) => x.id === d.saida_id) : undefined;
   const r = new Map<string, number>();
   let saldo = Number(d.saldo);
-  for (const m of h.meses) {
+  for (const m of mesesOperacionais(h)) {
     const parcela = d.saida_id ? (s ? valorSaidaProjetado(s, m, cfg, h) : 0) : Number(d.parcela_fixa);
     saldo = Math.max(0, saldo + saldo * Number(d.juros) / 100 - parcela);
     r.set(chaveMes(m), saldo);

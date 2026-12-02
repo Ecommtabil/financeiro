@@ -68,6 +68,11 @@ export function faixaCurta(h: Horizonte): string {
   return `${formatarMes(h.primeiro.ano, h.primeiro.mes)} a ${formatarMes(h.ultimo.ano, h.ultimo.mes)}`;
 }
 
+/** Meses com movimentação financeira; os meses-base são apenas cadastrais. */
+export function mesesOperacionais(h: Pick<Horizonte, "meses" | "y0">): MesRef[] {
+  return h.meses.filter((m) => m.ano >= h.y0);
+}
+
 export function isoParaBR(iso: string): string {
   const [y, m, d] = iso.split("-");
   return `${d}/${m}/${y}`;
