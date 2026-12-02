@@ -166,15 +166,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Button variant="ghost" size="icon" onClick={sair} aria-label="Sair"><LogOut className="size-4" /></Button>
             </div>
           </div>
-          <nav className="flex items-center gap-1 overflow-x-auto border-t px-6 py-2 lg:px-10">
+          <nav aria-label="Módulos" className="flex items-center gap-1 overflow-x-auto bg-sidebar px-6 py-2 lg:px-10">
             {MODULOS.map((m) => (
-              <Link key={m.to} to={m.to}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap ${modulo === m.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+              <Link key={m.to} to={m.to} aria-current={modulo === m.id ? "page" : undefined}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap ${modulo === m.id ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-[inset_0_-2px_0_var(--color-gold)]" : "font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"}`}>
                 <m.icon className="size-4" />{m.label}
               </Link>
             ))}
             {modulo !== "cadastro" && modulo !== "cartoes" && modulo !== "reajustes" && modulo !== "outro" ? (
-              <div className="ml-auto flex shrink-0 items-center gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-2 [&>button:first-child]:text-sidebar-foreground [&>button:first-child]:hover:bg-sidebar-accent [&>button:first-child]:hover:text-sidebar-accent-foreground">
                 <BotaoEditorDemonstrativo />
                 <div className="inline-flex shrink-0 rounded-md border bg-background p-0.5">
                   {(["ESCRITORIO", "PESSOAL"] as const).map((a) => (
