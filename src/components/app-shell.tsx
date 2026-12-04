@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [area, setAreaSt] = useState<Area>("ESCRITORIO");
   const [areaPronta, setAreaPronta] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
-  const [expandidos, setExpandidos] = useState<Record<string, boolean>>({ analise: true, periodo: true });
+  const [expandidos, setExpandidos] = useState<Record<string, boolean>>({ analise: true });
   useEffect(() => { if (localStorage.getItem("fluxo-area") === "PESSOAL") setAreaSt("PESSOAL"); setAreaPronta(true); }, []);
   const setArea = (a: Area) => { setAreaSt(a); localStorage.setItem("fluxo-area", a); };
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -130,28 +130,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="text-sm font-semibold leading-tight text-sidebar-accent-foreground">Fluxo Escritório<br />& Casa</div>
       </div>
       <nav aria-label="Menu principal" className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
-        <Collapsible open={expandidos["periodo"] ?? false} onOpenChange={(aberto) => setExpandidos((v) => ({ ...v, periodo: aberto }))}>
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" className={estiloGrupo}><CalendarRange />Período<ChevronDown className={`ml-auto transition-transform motion-reduce:transition-none ${expandidos["periodo"] ? "rotate-180" : ""}`} /></Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="space-y-3 px-2 pb-3 pt-2">
-            {horizonte ? <>
-              <Select value={faseEf} onValueChange={(v) => setFase(v as Fase)}>
-                <SelectTrigger aria-label="Selecionar período" className="h-9 w-full border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground"><SelectValue /></SelectTrigger>
-                <SelectContent>{fases.map((f) => <SelectItem key={f} value={f}>{ROT_FASE[f]}</SelectItem>)}</SelectContent>
-              </Select>
-              <p className="num text-xs">{faseEf === "base" ? `${horizonte.base.ano} · Cadastro` : anosPeriodo.map((a) => a.rotuloPeriodo).join(" · ")}</p>
-              {faseEf === "projecao" && anosPeriodo.length > 1 ? <Select value={String(periodo)} onValueChange={(v) => setAnoProj(v === "todos" ? "todos" : Number(v))}>
-                <SelectTrigger aria-label="Selecionar ano da projeção" className="h-9 w-full border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground"><SelectValue /></SelectTrigger>
-                <SelectContent>{anosPeriodo.map((a) => <SelectItem key={a.ano} value={String(a.ano)}>{a.rotuloPeriodo}</SelectItem>)}<SelectItem value="todos">Todos da projeção</SelectItem></SelectContent>
-              </Select> : null}
-            </> : null}
-            <Button variant="ghost" onClick={() => { setModal(true); fecharMenu(); }} className={`${estiloGrupo} num h-auto justify-start whitespace-normal px-0 text-left text-xs`}>
-              {config?.base_data ? `Base zero ${isoParaBR(config.base_data)}` : "Base zero —"}
-            </Button>
-            {horizonte ? <p className="num text-xs">{faixaCurta(horizonte)}</p> : null}
-          </CollapsibleContent>
-        </Collapsible>
+        <div className="space-y-2 px-2 pb-2">
+          <Button variant="ghost" onClick={() => { setModal(true); fecharMenu(); }} className={`${estiloGrupo} num h-auto whitespace-normal px-0 text-left text-xs`}>
+            <CalendarRange />{config?.base_data ? `Base zero ${isoParaBR(config.base_data)}` : "Base zero —"}
+          </Button>
+          {horizonte ? <p className="num text-xs">{faixaCurta(horizonte)}</p> : null}
+        </div>
         <div className="my-3 border-t border-sidebar-border" />
         {MODULOS.map((m) => (
           <Collapsible key={m.id} open={expandidos[m.id] ?? false} onOpenChange={(aberto) => setExpandidos((v) => ({ ...v, [m.id]: aberto }))}>
@@ -200,15 +184,25 @@ export function AppShell({ children }: { children: ReactNode }) {
           </SheetContent>
         </Sheet>
         <div className="min-w-0 lg:ml-64">
-          <header className="sticky top-0 z-30 grid h-20 grid-cols-[2.5rem_1fr_2.5rem] items-center border-b border-border bg-card px-3 lg:grid-cols-1 lg:px-10">
+          <header className="sticky top-0 z-30 grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-y-3 border-b border-border bg-card px-3 py-4 lg:px-6 2xl:grid-cols-[1fr_auto_1fr]">
             <Button variant="ghost" size="icon" aria-label="Abrir menu" title="Abrir menu" onClick={() => setMenuAberto(true)} className="lg:hidden"><Menu /></Button>
-            <nav aria-label="Área financeira" className="flex justify-center gap-1">
+            <nav aria-label="Área financeira" className="col-start-2 flex justify-center gap-1">
               {(["ESCRITORIO", "PESSOAL"] as const).map((a) => (
                 <Button key={a} variant="ghost" aria-pressed={area === a} onClick={() => setArea(a)} className={`h-10 border-b-2 px-4 sm:px-6 ${area === a ? (a === "ESCRITORIO" ? "border-office bg-office/10 text-office" : "border-personal bg-personal/10 text-personal") : "border-transparent text-muted-foreground"}`}>
                   {a === "ESCRITORIO" ? <><Building2 />Escritório</> : <><House />Pessoal</>}
                 </Button>
               ))}
             </nav>
+            {horizonte ? <div aria-label="Período dos demonstrativos" className="col-span-3 flex min-w-0 flex-wrap items-center justify-end gap-2 2xl:col-span-1 2xl:col-start-3 2xl:row-start-1">
+              <Select value={faseEf} onValueChange={(v) => setFase(v as Fase)}>
+                <SelectTrigger aria-label="Selecionar período" className="h-10 min-w-0 flex-1 sm:w-52 sm:flex-none"><SelectValue /></SelectTrigger>
+                <SelectContent>{fases.map((f) => <SelectItem key={f} value={f}>{ROT_FASE[f]}</SelectItem>)}</SelectContent>
+              </Select>
+              {faseEf === "projecao" && anosPeriodo.length > 1 ? <Select value={String(periodo)} onValueChange={(v) => setAnoProj(v === "todos" ? "todos" : Number(v))}>
+                <SelectTrigger aria-label="Selecionar ano da projeção" className="num h-10 min-w-0 flex-1 sm:w-44 sm:flex-none"><SelectValue /></SelectTrigger>
+                <SelectContent>{anosPeriodo.map((a) => <SelectItem key={a.ano} value={String(a.ano)}>{a.rotuloPeriodo}</SelectItem>)}<SelectItem value="todos">Todos da projeção</SelectItem></SelectContent>
+              </Select> : <span className="num text-xs text-muted-foreground">{faseEf === "base" ? `${horizonte.base.ano} · Cadastro` : anosPeriodo.map((a) => a.rotuloPeriodo).join(" · ")}</span>}
+            </div> : null}
           </header>
           <main className="min-w-0">{faseEf === "base" && (modulo === "analise" || modulo === "projecao") ? null : children}</main>
         </div>

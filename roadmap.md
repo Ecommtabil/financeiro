@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Mover os seletores de período para o canto superior, lado a lado, preservando as áreas centralizadas.
+- [x] Conferir seleção de período e layout do cabeçalho no computador e celular.
+
 - [x] Mover menus e período para a lateral com submenus expansíveis e centralizar Escritório/Pessoal no topo.
 - [x] Conferir navegação, Cadastro, troca de área e menu no celular.
 
