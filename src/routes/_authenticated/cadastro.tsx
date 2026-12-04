@@ -1,12 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, type SearchSchemaInput } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { LinkImportar } from "@/components/link-importar";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, CreditCard, Download, FileSpreadsheet, ListFilter, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, Download, FileSpreadsheet, ListFilter, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { abaCadastro } from "@/lib/navegacao";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -32,6 +33,7 @@ import { baixarModelo, chaveMes, lerImportacao, norm, paraNumero, type Previa, t
 import { useAtualizar, useExcluir, useImportar, useInserir, useLista, valorSaidaNoMes, type Saida } from "@/lib/dados";
 
 export const Route = createFileRoute("/_authenticated/cadastro")({
+  validateSearch: (search: { aba?: unknown } & SearchSchemaInput) => ({ aba: abaCadastro(search.aba) }),
   head: () => ({
     meta: [
       { title: "Cadastro · Fluxo Escritório & Casa" },
@@ -56,19 +58,13 @@ const sel = "h-8 rounded-md border border-input bg-background px-2 text-sm";
 
 function Cadastro() {
   const [busca, setBusca] = useState("");
+  const { aba } = Route.useSearch();
   return (
     <div className="px-6 py-8 lg:px-10">
       <h1 className="text-2xl font-semibold">Cadastro</h1>
       <p className="mt-1 text-sm text-muted-foreground">Módulo comum ao Escritório e ao Pessoal. Cadastre na tela ou importe por planilha. Reimportar substitui só o que veio de planilha.</p>
-      <Tabs defaultValue="entradas-esc" className="mt-6">
+      <Tabs value={aba} className="mt-6">
         <div className="flex flex-wrap items-center gap-3">
-          <TabsList className="flex-wrap">
-            <TabsTrigger value="entradas-esc">Entradas do escritório</TabsTrigger>
-            <TabsTrigger value="entradas-pes">Entradas pessoais</TabsTrigger>
-            <TabsTrigger value="saidas-esc">Saídas do escritório</TabsTrigger>
-            <TabsTrigger value="saidas-pes">Saídas pessoais</TabsTrigger>
-            <TabsTrigger value="fatura-cartao">Cartões</TabsTrigger>
-          </TabsList>
           <div className="ml-auto"><BotaoListas /></div>
           <div className="relative w-72">
             <Search className="absolute top-2 left-2 size-4 text-muted-foreground" />
@@ -79,16 +75,6 @@ function Cadastro() {
         <TabsContent value="entradas-pes"><Pessoais busca={busca} /></TabsContent>
         <TabsContent value="saidas-esc"><Saidas busca={busca} area="ESCRITORIO" /></TabsContent>
         <TabsContent value="saidas-pes"><Saidas busca={busca} area="PESSOAL" /></TabsContent>
-        <TabsContent value="fatura-cartao">
-          <div className="surface-card mt-4 flex flex-wrap items-center gap-4 p-6">
-            <CreditCard className="size-8 text-primary" />
-            <div className="mr-auto">
-              <p className="font-medium">Controle de cartões</p>
-              <p className="text-sm text-muted-foreground">Importação de PDF, parcelas e consolidado nos demonstrativos ficam no módulo Cartões.</p>
-            </div>
-            <Button asChild><Link to="/cartoes">Abrir Cartões</Link></Button>
-          </div>
-        </TabsContent>
       </Tabs>
     </div>
   );

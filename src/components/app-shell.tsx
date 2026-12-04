@@ -1,9 +1,12 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient, useIsMutating } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { BarChart3, Building2, Check, ClipboardList, CreditCard, FileSpreadsheet, House, LineChart, LogOut, Loader2, Percent } from "lucide-react";
+import { BarChart3, Building2, CalendarRange, Check, ChevronDown, ClipboardList, CreditCard, FileSpreadsheet, House, LineChart, LogOut, Loader2, Menu, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ABAS_CADASTRO, abaCadastro } from "@/lib/navegacao";
 import { supabase } from "@/integrations/supabase/client";
 import { useConfig } from "@/lib/config";
 import { calcularHorizonte, faixaCurta, isoParaBR, type AnoHorizonte, type Horizonte, type MesRef } from "@/lib/horizonte";
@@ -21,7 +24,7 @@ const ABAS = [
   { to: "/balanco", label: "Balanço", periodo: true },
 ] as const;
 
-/** Módulos do topo: Cadastro, Cartões, Reajustes, Projeção e Análise. O Período fica sempre visível. */
+/** Módulos expansíveis da navegação lateral. */
 const MODULOS = [
   { id: "cadastro", to: "/cadastro", label: "Cadastro", icon: ClipboardList },
   { id: "cartoes", to: "/cartoes", label: "Cartões", icon: CreditCard },
@@ -62,9 +65,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [anoProj, setAnoProj] = useState<Periodo>("todos");
   const [area, setAreaSt] = useState<Area>("ESCRITORIO");
   const [areaPronta, setAreaPronta] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const [expandidos, setExpandidos] = useState<Record<string, boolean>>({ analise: true, periodo: true });
   useEffect(() => { if (localStorage.getItem("fluxo-area") === "PESSOAL") setAreaSt("PESSOAL"); setAreaPronta(true); }, []);
   const setArea = (a: Area) => { setAreaSt(a); localStorage.setItem("fluxo-area", a); };
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const buscaAtual = useRouterState({ select: (s) => s.location.search });
+  const cadastroAtual = abaCadastro("aba" in buscaAtual ? buscaAtual.aba : undefined);
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -89,11 +96,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     : pathname.startsWith("/projecao") ? "projecao"
     : abaAtual ? "analise" : "outro";
   useEffect(() => {
+    setExpandidos((atual) => ({ ...atual, [modulo]: true }));
+    setMenuAberto(false);
+  }, [modulo, pathname]);
+  useEffect(() => {
     if (faseEf === "base" && (modulo === "analise" || modulo === "projecao")) {
       navigate({ to: "/cadastro", replace: true });
     }
   }, [faseEf, modulo, navigate]);
-  // Na área Pessoal, só Dashboard e Carteira ficam visíveis; as outras abas voltam ao Dashboard.
+  // Preserva as abas disponíveis em cada área.
   const abasVisiveis = area === "PESSOAL" ? ABAS.filter((a) => "pessoal" in a && a.pessoal) : ABAS.filter((a) => !("soPessoal" in a));
   useEffect(() => {
     if (!areaPronta) return;
@@ -109,101 +120,98 @@ export function AppShell({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", replace: true });
   }
 
+  const estiloLink = (ativo: boolean) => `h-auto min-h-9 w-full justify-start whitespace-normal border-l-2 px-3 py-2 text-left text-sm ${ativo ? "border-gold bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"}`;
+  const estiloGrupo = "w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+  const fecharMenu = () => setMenuAberto(false);
+  const navegacao = (
+    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex items-center gap-3 border-b border-sidebar-border px-5 py-6">
+        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-sidebar-accent-foreground"><span className="text-sm font-bold">FE</span></div>
+        <div className="text-sm font-semibold leading-tight text-sidebar-accent-foreground">Fluxo Escritório<br />& Casa</div>
+      </div>
+      <nav aria-label="Menu principal" className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
+        <Collapsible open={expandidos["periodo"] ?? false} onOpenChange={(aberto) => setExpandidos((v) => ({ ...v, periodo: aberto }))}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className={estiloGrupo}><CalendarRange />Período<ChevronDown className={`ml-auto transition-transform motion-reduce:transition-none ${expandidos["periodo"] ? "rotate-180" : ""}`} /></Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="space-y-3 px-2 pb-3 pt-2">
+            {horizonte ? <>
+              <Select value={faseEf} onValueChange={(v) => setFase(v as Fase)}>
+                <SelectTrigger aria-label="Selecionar período" className="h-9 w-full border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent>{fases.map((f) => <SelectItem key={f} value={f}>{ROT_FASE[f]}</SelectItem>)}</SelectContent>
+              </Select>
+              <p className="num text-xs">{faseEf === "base" ? `${horizonte.base.ano} · Cadastro` : anosPeriodo.map((a) => a.rotuloPeriodo).join(" · ")}</p>
+              {faseEf === "projecao" && anosPeriodo.length > 1 ? <Select value={String(periodo)} onValueChange={(v) => setAnoProj(v === "todos" ? "todos" : Number(v))}>
+                <SelectTrigger aria-label="Selecionar ano da projeção" className="h-9 w-full border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent>{anosPeriodo.map((a) => <SelectItem key={a.ano} value={String(a.ano)}>{a.rotuloPeriodo}</SelectItem>)}<SelectItem value="todos">Todos da projeção</SelectItem></SelectContent>
+              </Select> : null}
+            </> : null}
+            <Button variant="ghost" onClick={() => { setModal(true); fecharMenu(); }} className={`${estiloGrupo} num h-auto justify-start whitespace-normal px-0 text-left text-xs`}>
+              {config?.base_data ? `Base zero ${isoParaBR(config.base_data)}` : "Base zero —"}
+            </Button>
+            {horizonte ? <p className="num text-xs">{faixaCurta(horizonte)}</p> : null}
+          </CollapsibleContent>
+        </Collapsible>
+        <div className="my-3 border-t border-sidebar-border" />
+        {MODULOS.map((m) => (
+          <Collapsible key={m.id} open={expandidos[m.id] ?? false} onOpenChange={(aberto) => setExpandidos((v) => ({ ...v, [m.id]: aberto }))}>
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" className={`${estiloGrupo} ${modulo === m.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""}`}>
+                <m.icon />{m.label}<ChevronDown className={`ml-auto transition-transform motion-reduce:transition-none ${expandidos[m.id] ? "rotate-180" : ""}`} />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="space-y-1 pb-2 pl-5 pt-1">
+              {m.id === "cadastro" ? ABAS_CADASTRO.map((aba) => (
+                <Button key={aba.id} asChild variant="ghost" className={estiloLink(modulo === "cadastro" && cadastroAtual === aba.id)}>
+                  <Link to="/cadastro" search={{ aba: aba.id }} aria-current={modulo === "cadastro" && cadastroAtual === aba.id ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
+                </Button>
+              )) : m.id === "analise" ? abasVisiveis.map((aba) => (
+                <Button key={aba.to} asChild variant="ghost" className={estiloLink(pathname === aba.to)}>
+                  <Link to={aba.to} aria-current={pathname === aba.to ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
+                </Button>
+              )) : (
+                <Button asChild variant="ghost" className={estiloLink(modulo === m.id)}>
+                  <Link to={m.to} aria-current={modulo === m.id ? "page" : undefined} onClick={fecharMenu}>{m.id === "cartoes" ? "Faturas e gastos" : m.id === "reajustes" ? "Entradas do escritório" : "Visão da projeção"}</Link>
+                </Button>
+              )}
+            </CollapsibleContent>
+          </Collapsible>
+        ))}
+        <div className="my-3 border-t border-sidebar-border" />
+        <Button asChild variant="ghost" className={estiloGrupo}><Link to="/importar" onClick={fecharMenu}><FileSpreadsheet />Importar planilha</Link></Button>
+        {modulo === "analise" || modulo === "projecao" ? <div className="[&>button]:w-full [&>button]:justify-start [&>button]:text-sidebar-foreground [&>button]:hover:bg-sidebar-accent [&>button]:hover:text-sidebar-accent-foreground"><BotaoEditorDemonstrativo /></div> : null}
+      </nav>
+      <div className="flex items-center justify-between border-t border-sidebar-border px-5 py-3">
+        <span role="status" className="flex items-center gap-2 text-xs">{salvando ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}{salvando ? "Salvando…" : "Salvo"}</span>
+        <Button variant="ghost" size="icon" onClick={sair} aria-label="Sair" title="Sair" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"><LogOut /></Button>
+      </div>
+    </div>
+  );
+
   return (
     <PeriodoCtx.Provider value={{ horizonte, periodo, colunas, area, fase: faseEf, anosPeriodo, mesesPeriodo }}>
       <EditorDemonstrativoProvider area={area} horizonte={horizonte} mesesPeriodo={mesesPeriodo}>
       <div className="min-h-screen">
-        <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur-md">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3 lg:px-10">
-            <div className="flex items-center gap-3">
-              <div className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-                <span className="text-sm font-bold">FE</span>
-              </div>
-              <div className="leading-tight">
-                <p className="text-sm font-semibold">Fluxo Escritório & Casa</p>
-                <p className="text-xs text-muted-foreground">
-                  Entradas − Saídas = Lucro · Lucro − Saídas pessoais = Reserva
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="label-eyebrow">Período</span>
-              {horizonte ? (
-                <>
-                  <Select value={faseEf} onValueChange={(v) => setFase(v as Fase)}>
-                    <SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {fases.map((f) => (
-                        <SelectItem key={f} value={f}>{ROT_FASE[f]} · {f === "base" ? `${horizonte.base.ano} · Cadastro` : anosDaFase(horizonte, f).map((a) => a.rotuloPeriodo).join(f === "projecao" ? "–" : ", ").replace(/–.*–/, "–")}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {faseEf === "projecao" && anosPeriodo.length > 1 ? (
-                    <Select value={String(periodo)} onValueChange={(v) => setAnoProj(v === "todos" ? "todos" : Number(v))}>
-                      <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {anosPeriodo.map((a) => <SelectItem key={a.ano} value={String(a.ano)}>{a.rotuloPeriodo}</SelectItem>)}
-                        <SelectItem value="todos">Todos da projeção</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  ) : null}
-                </>
-              ) : null}
-            </div>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                {salvando ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
-                {salvando ? "Salvando…" : "Salvo"}
-              </span>
-              <Button variant="outline" size="sm" onClick={() => setModal(true)} className="num">
-                {horizonte && config?.base_data
-                  ? `Base zero ${isoParaBR(config.base_data)} · ${faixaCurta(horizonte)}`
-                  : "Base zero —"}
-              </Button>
-              <Button size="sm" asChild>
-                <Link to="/importar"><FileSpreadsheet className="size-4" />Importar planilha</Link>
-              </Button>
-              <Button variant="ghost" size="icon" onClick={sair} aria-label="Sair"><LogOut className="size-4" /></Button>
-            </div>
-          </div>
-          <nav aria-label="Módulos" className="flex items-center gap-1 overflow-x-auto bg-sidebar px-6 py-2 lg:px-10">
-            {MODULOS.map((m) => (
-              <Link key={m.to} to={m.to} aria-current={modulo === m.id ? "page" : undefined}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap ${modulo === m.id ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-[inset_0_-2px_0_var(--color-gold)]" : "font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"}`}>
-                <m.icon className="size-4" />{m.label}
-              </Link>
-            ))}
-            {modulo !== "cadastro" && modulo !== "cartoes" && modulo !== "reajustes" && modulo !== "outro" ? (
-              <div className="ml-auto flex shrink-0 items-center gap-2 [&>button:first-child]:text-sidebar-foreground [&>button:first-child]:hover:bg-sidebar-accent [&>button:first-child]:hover:text-sidebar-accent-foreground">
-                <BotaoEditorDemonstrativo />
-                <div className="inline-flex shrink-0 rounded-md border bg-background p-0.5">
-                  {(["ESCRITORIO", "PESSOAL"] as const).map((a) => (
-                    <button key={a} onClick={() => setArea(a)}
-                      className={`flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium whitespace-nowrap ${area === a ? (a === "ESCRITORIO" ? "bg-office text-office-foreground" : "bg-personal text-personal-foreground") : "text-muted-foreground hover:text-foreground"}`}>
-                      {a === "ESCRITORIO" ? <><Building2 className="size-4" />Escritório</> : <><House className="size-4" />Pessoal</>}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </nav>
-          {modulo === "analise" ? (
-            <nav className="flex gap-1 overflow-x-auto px-4 lg:px-8">
-              {abasVisiveis.map((a) => (
-                <Link
-                  key={a.to}
-                  to={a.to}
-                  activeOptions={{ exact: a.to === "/" }}
-                  className="border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground"
-                  activeProps={{ className: "border-primary text-foreground" }}
-                >
-                  {a.label}
-                </Link>
+        <aside aria-label="Navegação lateral" className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-sidebar-border lg:block">{navegacao}</aside>
+        <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
+          <SheetContent side="left" className="w-72 max-w-[85vw] border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&>button]:text-sidebar-foreground">
+            <SheetTitle className="sr-only">Menu principal</SheetTitle>
+            {navegacao}
+          </SheetContent>
+        </Sheet>
+        <div className="min-w-0 lg:ml-64">
+          <header className="sticky top-0 z-30 grid h-20 grid-cols-[2.5rem_1fr_2.5rem] items-center border-b border-border bg-card px-3 lg:grid-cols-1 lg:px-10">
+            <Button variant="ghost" size="icon" aria-label="Abrir menu" title="Abrir menu" onClick={() => setMenuAberto(true)} className="lg:hidden"><Menu /></Button>
+            <nav aria-label="Área financeira" className="flex justify-center gap-1">
+              {(["ESCRITORIO", "PESSOAL"] as const).map((a) => (
+                <Button key={a} variant="ghost" aria-pressed={area === a} onClick={() => setArea(a)} className={`h-10 border-b-2 px-4 sm:px-6 ${area === a ? (a === "ESCRITORIO" ? "border-office bg-office/10 text-office" : "border-personal bg-personal/10 text-personal") : "border-transparent text-muted-foreground"}`}>
+                  {a === "ESCRITORIO" ? <><Building2 />Escritório</> : <><House />Pessoal</>}
+                </Button>
               ))}
             </nav>
-          ) : null}
-        </header>
-        <main className="min-w-0">{faseEf === "base" && (modulo === "analise" || modulo === "projecao") ? null : children}</main>
+          </header>
+          <main className="min-w-0">{faseEf === "base" && (modulo === "analise" || modulo === "projecao") ? null : children}</main>
+        </div>
       </div>
       <ModalBaseZero aberto={obrigatorio || modal} obrigatorio={obrigatorio} config={config} onFechar={() => setModal(false)} />
       </EditorDemonstrativoProvider>

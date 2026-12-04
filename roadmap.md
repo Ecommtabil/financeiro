@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Mover menus e período para a lateral com submenus expansíveis e centralizar Escritório/Pessoal no topo.
+- [x] Conferir navegação, Cadastro, troca de área e menu no celular.
+
 - [x] Adicionar atalhos de percentual e aplicar com um clique ou Enter.
 - [x] Manter a seleção para ajustes consecutivos e facilitar selecionar visíveis, todas ou nenhuma.
 - [x] Deixar os controles acessíveis durante a rolagem e destacar as saídas selecionadas.

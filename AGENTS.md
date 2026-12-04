@@ -11,7 +11,8 @@
 
 # Decisões técnicas
 
-- O topo tem 4 módulos (Período sempre visível; Cadastro e Projeção como módulos próprios; Análise com abas e área Escritório | Pessoal) via `MODULOS` em `app-shell.tsx`, para Cadastro e Projeção servirem as duas áreas fora das abas de análise.
+- Keep module navigation and period controls in the shared collapsible sidebar in `app-shell.tsx`, with only the centered area selector in the top bar; reuse the sidebar in the mobile drawer to keep all navigation consistent.
+- Keep Cadastro subview IDs in `src/lib/navegacao.ts` and its active view in the validated `aba` search parameter, so sidebar links, reloads and browser history open the same view.
 - O Cadastro tem 4 abas fixas (Entradas do escritório, Entradas pessoais, Saídas do escritório, Saídas pessoais); as duas de saídas usam o mesmo componente filtrado por `daArea(destino)`, para cada área cadastrar só o que lhe pertence.
 - Cabeçalho + abas (`src/components/app-shell.tsx`) é renderizado pelo layout `_authenticated`, não pelo `__root`, para a tela de login ficar sem o layout do app.
 - Horizonte da projeção vem só de `calcularHorizonte` em `src/lib/horizonte.ts`, para toda tela usar a mesma regra de meses/anos/Y0.
