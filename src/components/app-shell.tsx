@@ -140,7 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {MODULOS.map((m) => (
           <Collapsible key={m.id} open={expandidos[m.id] ?? false} onOpenChange={(aberto) => setExpandidos((v) => ({ ...v, [m.id]: aberto }))}>
             <CollapsibleTrigger asChild>
-              <Button variant="ghost" className={`${estiloGrupo} ${modulo === m.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""}`}>
+              <Button variant="ghost" className={`${estiloGrupo} ${modulo === m.id ? "font-semibold text-sidebar-accent-foreground" : ""}`}>
                 <m.icon />{m.label}<ChevronDown className={`ml-auto transition-transform motion-reduce:transition-none ${expandidos[m.id] ? "rotate-180" : ""}`} />
               </Button>
             </CollapsibleTrigger>

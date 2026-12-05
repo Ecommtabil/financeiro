@@ -133,15 +133,15 @@
   --chart-axis: oklch(0.446 0.037 257.3); /* #475569 */
   --chart-grid: oklch(0.929 0.013 255.5); /* #E2E8F0 */
 
-  /* Barra de navegação escura */
-  --sidebar: oklch(0.199 0.061 262.2); /* #061431 */
-  --sidebar-foreground: oklch(0.779 0.08 264.6); /* #9EB7EB */
-  --sidebar-primary: oklch(1 0 0);
-  --sidebar-primary-foreground: oklch(0.199 0.061 262.2);
-  --sidebar-accent: oklch(0.258 0.07 262.2); /* #102245 */
-  --sidebar-accent-foreground: oklch(1 0 0);
-  --sidebar-border: oklch(0.258 0.07 262.2);
-  --sidebar-ring: oklch(0.779 0.08 264.6);
+  /* Menu branco; a seleção recebe o destaque da marca. */
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 .dark {
