@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Reajustes: seleção de entradas, percentual em lote, edição na linha e salvamento único.
+- [x] Conferir lote, descarte, salvamento e restauração dos dados no computador e celular.
+
 - [x] Adicionar modo escuro no menu, com escolha persistida e compartilhada entre telas.
 - [x] Conferir alternância, recarregamento e menu no celular.
 
