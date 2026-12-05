@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Incluir PDF de Reajustes com todos os itens, agrupamento por alíquota e sem reajustes.
+- [x] Conferir agrupamentos, download e páginas do relatório com dados reais (191 entradas, 19 páginas, sem cortes ou erros).
+
 - [x] Incluir entradas pessoais em Reajustes e no modelo de planilha.
 - [x] Adicionar filtros no cabeçalho e nas colunas, e conferir seleção e edição filtradas.
 

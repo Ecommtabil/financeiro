@@ -84,6 +84,11 @@
 :root {
   color-scheme: light;
   --radius: 0.5rem;
+  /* Relatórios em papel mantêm contraste e identidade, inclusive no modo escuro. */
+  --pdf-heading: #0F2A5F;
+  --pdf-text: #0C1A32;
+  --pdf-surface: #FFFFFF;
+  --pdf-muted: #EAF1FA;
 
   /* Fundos e superfícies */
   --background: oklch(0.984 0.005 258.3); /* #F8FAFD */

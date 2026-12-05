@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { RotateCcw, Save, Search, X } from "lucide-react";
+import { Download, FileText, RotateCcw, Save, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { LinkImportar } from "@/components/link-importar";
 import { usePeriodo } from "@/components/app-shell";
 import type { Regra } from "@/lib/calc";
 import { linhasReajustes, atendeFiltros } from "@/lib/reajustes-entradas";
+import { baixarRelatorioReajustes, gerarRelatorioReajustes } from "@/lib/relatorio-reajustes";
 import { FiltroColunaReajustes } from "@/components/filtro-coluna-reajustes";
 import { useConfig, useSalvarConfig } from "@/lib/config";
 import { useLista } from "@/lib/dados";
@@ -60,6 +61,8 @@ function Reajustes() {
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
   const [rascunho, setRascunho] = useState<Rascunho>({});
   const [pctLote, setPctLote] = useState("");
+  const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [pdf, setPdf] = useState<{ blob: Blob; linhas: typeof linhas; ano: number } | null>(null);
   const ultimoClique = useRef<number | null>(null);
 
   const regrasSalvas = useMemo(() => ((cfg?.regras_item ?? {}) as Record<string, Regra>), [cfg]);
@@ -127,6 +130,16 @@ function Reajustes() {
       setMarcadas(new Set());
     } catch (e) { toast.error((e as Error).message); }
   };
+  const pdfPronto = pdf?.linhas === linhas && pdf.ano === h.y0 ? pdf : null;
+  const prepararPdf = async () => {
+    setGerandoPdf(true);
+    try {
+      const blob = await gerarRelatorioReajustes(linhas, h.y0);
+      setPdf({ blob, linhas, ano: h.y0 });
+      toast.success(pendentes ? 'PDF pronto: inclui alterações ainda não salvas, identificadas como prévia.' : 'PDF completo pronto para baixar.');
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Não foi possível gerar o PDF.'); }
+    finally { setGerandoPdf(false); }
+  };
 
   return (
     <div className="space-y-6 px-6 py-6 lg:px-10">
@@ -141,7 +154,14 @@ function Reajustes() {
             </select>
           </div>
         </div>
-        <LinkImportar tipo="reajustes" rotulo="Importar reajustes por planilha" variant="outline" />
+        <div className="flex flex-wrap gap-2">
+          {pdfPronto ? (
+            <Button variant="outline" onClick={() => { void baixarRelatorioReajustes(pdfPronto.blob, `reajustes-${h.y0}.pdf`).catch(() => toast.error('Não foi possível baixar o PDF.')); }}><Download className="size-4" />Baixar PDF dos reajustes</Button>
+          ) : (
+            <Button variant="outline" disabled={gerandoPdf || !linhas.length} title="Todos os itens, por alíquota e sem reajuste; inclui ambas as áreas, independentemente dos filtros." onClick={prepararPdf}><FileText className="size-4" />{gerandoPdf ? 'Gerando PDF…' : 'Gerar PDF dos reajustes'}</Button>
+          )}
+          <LinkImportar tipo="reajustes" rotulo="Importar reajustes por planilha" variant="outline" />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

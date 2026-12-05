@@ -11,6 +11,8 @@
 
 # Decisões técnicas
 
+- Keep PDF grouping in relatorio-reajustes.ts to reuse Reajustes screen values.
+
 - Keep theme state in the root ThemeProvider, persist it locally after hydration, and apply the shared dark class to the document; this keeps pages, mobile drawers and notifications on the same theme without SSR browser reads.
 
 - Keep module navigation in the shared collapsible sidebar in `app-shell.tsx` and reuse it in the mobile drawer; place period selectors side by side at the top right while keeping the area selector centered, wrapping the period controls below it on narrower screens to avoid overlap.
