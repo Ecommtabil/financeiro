@@ -11,6 +11,8 @@
 
 # Decisões técnicas
 
+- Keep theme state in the root ThemeProvider, persist it locally after hydration, and apply the shared dark class to the document; this keeps pages, mobile drawers and notifications on the same theme without SSR browser reads.
+
 - Keep module navigation in the shared collapsible sidebar in `app-shell.tsx` and reuse it in the mobile drawer; place period selectors side by side at the top right while keeping the area selector centered, wrapping the period controls below it on narrower screens to avoid overlap.
 - Keep Cadastro subview IDs in `src/lib/navegacao.ts` and its active view in the validated `aba` search parameter, so sidebar links, reloads and browser history open the same view.
 - O Cadastro tem 4 abas fixas (Entradas do escritório, Entradas pessoais, Saídas do escritório, Saídas pessoais); as duas de saídas usam o mesmo componente filtrado por `daArea(destino)`, para cada área cadastrar só o que lhe pertence.

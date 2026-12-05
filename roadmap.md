@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Adicionar modo escuro no menu, com escolha persistida e compartilhada entre telas.
+- [x] Conferir alternância, recarregamento e menu no celular.
+
 - [x] Mover os seletores de período para o canto superior, lado a lado, preservando as áreas centralizadas.
 - [x] Conferir seleção de período e layout do cabeçalho no computador e celular.
 

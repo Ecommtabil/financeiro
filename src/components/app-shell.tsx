@@ -13,6 +13,7 @@ import { calcularHorizonte, faixaCurta, isoParaBR, type AnoHorizonte, type Horiz
 import { formatarMes } from "@/lib/format";
 import { ModalBaseZero } from "./modal-base-zero";
 import { BotaoEditorDemonstrativo, EditorDemonstrativoProvider } from "./editor-demonstrativo";
+import { ThemeToggle } from "./theme-provider";
 
 const ABAS = [
   { to: "/", label: "Dashboard", periodo: true, pessoal: true },
@@ -165,6 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Button asChild variant="ghost" className={estiloGrupo}><Link to="/importar" onClick={fecharMenu}><FileSpreadsheet />Importar planilha</Link></Button>
         {modulo === "analise" || modulo === "projecao" ? <div className="[&>button]:w-full [&>button]:justify-start [&>button]:text-sidebar-foreground [&>button]:hover:bg-sidebar-accent [&>button]:hover:text-sidebar-accent-foreground"><BotaoEditorDemonstrativo /></div> : null}
       </nav>
+      <div className="border-t border-sidebar-border"><ThemeToggle /></div>
       <div className="flex items-center justify-between border-t border-sidebar-border px-5 py-3">
         <span role="status" className="flex items-center gap-2 text-xs">{salvando ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}{salvando ? "Salvando…" : "Salvo"}</span>
         <Button variant="ghost" size="icon" onClick={sair} aria-label="Sair" title="Sair" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"><LogOut /></Button>
