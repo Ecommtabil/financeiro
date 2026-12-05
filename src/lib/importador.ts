@@ -159,7 +159,7 @@ function acharLinhaDRE(v: unknown): GrupoDRE | null {
 function exportarReajustes(c: Ctx, somenteEntradas: boolean): unknown[][] {
   const nomeG = (g: string) => GRUPOS_REAJ.find((x) => x.g === g)?.nome ?? g;
   const linhas = itensReaj(c)
-    .filter((it) => !somenteEntradas || it.g === "E")
+    .filter((it) => !somenteEntradas || it.tipo === "E")
     .sort((a, b) => nomeG(a.g).localeCompare(nomeG(b.g), "pt-BR") || a.cat.localeCompare(b.cat, "pt-BR") || a.nome.localeCompare(b.nome, "pt-BR"))
     .map((it) => {
       const r = regraDo(c.cfg, it.id, it.catKey, it.tipo);
@@ -185,7 +185,7 @@ function lerReajustes(rows: unknown[][], c: Ctx, somenteEntradas: boolean): Prev
   const h = acharCabecalho(rows, ["GRUPO", "NOME"]);
   const cab = (rows[h] ?? []).map(norm);
   const ci = { niv: col(cab, "NIVEL"), g: col(cab, "GRUPO"), nome: col(cab, "NOME"), sobe: col(cab, "SOBE", "REAJUST"), ind: col(cab, "INDICE") };
-  const its = itensReaj(c).filter((it) => !somenteEntradas || it.g === "E");
+  const its = itensReaj(c).filter((it) => !somenteEntradas || it.tipo === "E");
   const rc = { ...((c.cfg.regras_categoria ?? {}) as Record<string, Regra>) }, ri = { ...((c.cfg.regras_item ?? {}) as Record<string, Regra>) };
   const padrao: Partial<Config> = {};
   const nao: string[] = [], ignorados: string[] = [], vis: unknown[][] = [];
@@ -220,7 +220,7 @@ function lerReajustes(rows: unknown[][], c: Ctx, somenteEntradas: boolean): Prev
     for (const r of rows.slice(h + 1)) {
       const g = grupoReajDe(r[ci.g]), nome = txt(r, ci.nome), nn = norm(nome), ind = num(r, ci.ind);
       if (!g || !nome || ind == null) continue;
-      if (somenteEntradas && g !== "E") { ignorados.push(nome); continue; }
+      if (somenteEntradas && g !== "E" && g !== "EP") { ignorados.push(nome); continue; }
       const it = its.find((i) => i.g === g && norm(i.nome) === nn);
       if (!it) { nao.push(nome); continue; }
       const regra: Regra = { sobe: ci.sobe < 0 || !txt(r, ci.sobe) ? true : sim(r[ci.sobe]), indice: ind };
@@ -250,7 +250,7 @@ function lerReajustes(rows: unknown[][], c: Ctx, somenteEntradas: boolean): Prev
     }
     const g = grupoReajDe(r[ci.g]);
     if (!g) { nao.push(nome); continue; }
-    if (somenteEntradas && g !== "E") { ignorados.push(nome); continue; }
+    if (somenteEntradas && g !== "E" && g !== "EP") { ignorados.push(nome); continue; }
     const regra: Regra = { sobe, ...(ind != null ? { indice: ind } : {}) };
     if (niv.startsWith("CAT")) {
       const doCat = its.filter((i) => i.g === g && (g === "EP" || norm(i.cat) === nn));
@@ -468,7 +468,7 @@ export const TIPOS: Def[] = [
   },
   {
     id: "reajustes", titulo: "Reajustes das entradas", aba: "REAJUSTES", chaves: ["GRUPO", "NOME"], contagem: "reajustes",
-    colunas: [["Configuração (no topo)", "Mês do reajuste, índice padrão e premissas das entradas"], ["GRUPO", "Somente ENTRADAS"], ["CATEGORIA", "Carteira do cadastro"], ["NOME", "Empresa já cadastrada"], ["REAJUSTAR", "SIM ou NÃO"], ["ÍNDICE ANUAL %", "Percentual ao ano (5 = 5%)"]],
+    colunas: [["Configuração (no topo)", "Mês do reajuste, índice padrão e premissas das entradas"], ["GRUPO", "ENTRADAS ou ENTRADAS PESSOAIS"], ["CATEGORIA", "Carteira do cadastro ou ENTRADAS PESSOAIS"], ["NOME", "Empresa ou entrada pessoal já cadastrada"], ["REAJUSTAR", "SIM ou NÃO"], ["ÍNDICE ANUAL %", "Percentual ao ano (5 = 5%)"]],
     exportar: (c) => exportarReajustes(c, true),
     ler: (rows, c) => lerReajustes(rows, c, true),
     exportarBackup: (c) => exportarReajustes(c, false),

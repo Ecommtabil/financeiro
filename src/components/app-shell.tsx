@@ -156,7 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Button>
               )) : (
                 <Button asChild variant="ghost" className={estiloLink(modulo === m.id)}>
-                  <Link to={m.to} aria-current={modulo === m.id ? "page" : undefined} onClick={fecharMenu}>{m.id === "cartoes" ? "Faturas e gastos" : m.id === "reajustes" ? "Entradas do escritório" : "Visão da projeção"}</Link>
+                  <Link to={m.to} aria-current={modulo === m.id ? "page" : undefined} onClick={fecharMenu}>{m.id === "cartoes" ? "Faturas e gastos" : m.id === "reajustes" ? "Entradas" : "Visão da projeção"}</Link>
                 </Button>
               )}
             </CollapsibleContent>

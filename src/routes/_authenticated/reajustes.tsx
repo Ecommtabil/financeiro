@@ -8,9 +8,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { LinkImportar } from "@/components/link-importar";
 import { usePeriodo } from "@/components/app-shell";
-import { chaveCatEntrada, chaveMes, fator, regraDo, valorEntrada, type Regra } from "@/lib/calc";
-import { useConfig, useSalvarConfig, type Config } from "@/lib/config";
-import { useLista, type Entrada } from "@/lib/dados";
+import type { Regra } from "@/lib/calc";
+import { linhasReajustes, atendeFiltros } from "@/lib/reajustes-entradas";
+import { FiltroColunaReajustes } from "@/components/filtro-coluna-reajustes";
+import { useConfig, useSalvarConfig } from "@/lib/config";
+import { useLista } from "@/lib/dados";
 import { formatarBRL, formatarNumero } from "@/lib/format";
 import { norm } from "@/lib/importacao";
 import { aplicarRascunho, lerPercentual, rascunhoComPercentual, rascunhoComSobe, rascunhoSemRegra, type Rascunho } from "@/lib/reajustes-lote";
@@ -21,9 +23,9 @@ export const Route = createFileRoute("/_authenticated/reajustes")({
   head: () => ({
     meta: [
       { title: "Reajustes das entradas · Fluxo Escritório & Casa" },
-      { name: "description", content: "Selecione entradas do escritório e ajuste os percentuais de reajuste em lote, na tela ou por planilha." },
+      { name: "description", content: "Selecione entradas do escritório e pessoais e ajuste os percentuais de reajuste em lote, na tela ou por planilha." },
       { property: "og:title", content: "Reajustes das entradas · Fluxo Escritório & Casa" },
-      { property: "og:description", content: "Selecione entradas do escritório e ajuste os percentuais de reajuste em lote, na tela ou por planilha." },
+      { property: "og:description", content: "Selecione entradas do escritório e pessoais e ajuste os percentuais de reajuste em lote, na tela ou por planilha." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -42,24 +44,16 @@ const SITUACOES = [
 ] as const;
 type Situacao = (typeof SITUACOES)[number][0];
 
-type Linha = {
-  id: string;
-  nome: string;
-  categoria: string;
-  indice: number;
-  sobe: boolean;
-  excecao: boolean;
-  alterada: boolean;
-  base: number;
-  projetado: number;
-};
-
 function Reajustes() {
   const { horizonte: h } = usePeriodo();
   const { data: cfg } = useConfig();
   const salvar = useSalvarConfig();
   const entradasQuery = useLista("entradas");
   const entradas = entradasQuery.data ?? [];
+  const pessoaisQuery = useLista("entradas_pessoais");
+  const pessoais = pessoaisQuery.data ?? [];
+  const [areaF, setAreaF] = useState("TODAS");
+  const [filtros, setFiltros] = useState<Record<string, string[]>>({});
   const [busca, setBusca] = useState("");
   const [categoriaF, setCategoriaF] = useState("TODAS");
   const [situacaoF, setSituacaoF] = useState<Situacao>("TODAS");
@@ -71,34 +65,22 @@ function Reajustes() {
   const regrasSalvas = useMemo(() => ((cfg?.regras_item ?? {}) as Record<string, Regra>), [cfg]);
   const regrasNovas = useMemo(() => aplicarRascunho(regrasSalvas, rascunho), [regrasSalvas, rascunho]);
 
-  const linhas = useMemo<Linha[]>(() => {
-    if (!h || !cfg) return [];
-    const cfgEf = { ...cfg, regras_item: regrasNovas as unknown as Json } as Config;
-    const mes = { ano: h.y0, mes: cfg.reajuste_mes };
-    const chave = chaveMes(mes);
-    return entradas.map((registro: Entrada) => {
-      const regra = regraDo(cfgEf, registro.id, chaveCatEntrada(registro), "E");
-      const base = valorEntrada(registro, chave);
-      return {
-        id: registro.id,
-        nome: registro.empresa,
-        categoria: registro.carteira?.trim() || "Sem carteira",
-        indice: regra.indice,
-        sobe: regra.sobe !== false,
-        excecao: registro.id in regrasNovas,
-        alterada: registro.id in rascunho,
-        base,
-        projetado: base * fator(mes, h, cfg.reajuste_mes, regra),
-      };
-    }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [h, cfg, entradas, regrasNovas, rascunho]);
+  const linhas = useMemo(() => h && cfg ? linhasReajustes(entradas, pessoais, h, cfg, regrasNovas, rascunho) : [], [h, cfg, entradas, pessoais, regrasNovas, rascunho]);
+  const valoresColuna = (l: (typeof linhas)[number]): Record<string, string> => ({
+    nome: l.nome, area: l.area, categoria: l.categoria, banco: l.banco, grupo: l.grupo, setor: l.setor,
+    sobe: l.sobe ? "Sim" : "Não", indice: `${formatarNumero(l.indice)}%`,
+    base: formatarBRL(l.base), projetado: formatarBRL(l.projetado), diferenca: formatarBRL(l.projetado - l.base),
+  });
+  const cabecalho = (campo: string, titulo: string) => <FiltroColunaReajustes titulo={titulo} valores={linhas.map(l => valoresColuna(l)[campo] ?? "")} selecionados={filtros[campo] ?? []} onChange={v => { setFiltros(f => ({ ...f, [campo]: v })); ultimoClique.current = null; }} />;
 
   const categorias = useMemo(() => [...new Set(linhas.map((l) => l.categoria))].sort((a, b) => a.localeCompare(b, "pt-BR")), [linhas]);
   const q = norm(busca);
   const visiveis = linhas.filter((l) =>
+    (areaF === "TODAS" || l.area === areaF) &&
+    atendeFiltros(valoresColuna(l), filtros) &&
     (categoriaF === "TODAS" || l.categoria === categoriaF) &&
     (situacaoF === "TODAS" || (situacaoF === "SIM" && l.sobe) || (situacaoF === "NAO" && !l.sobe) || (situacaoF === "INDIVIDUAL" && l.excecao) || (situacaoF === "ALTERADAS" && l.alterada)) &&
-    (!q || norm(`${l.nome} ${l.categoria}`).includes(q)),
+    (!q || norm(`${l.nome} ${l.categoria} ${l.area} ${l.banco} ${l.grupo} ${l.setor}`).includes(q)),
   );
   const baseFiltrada = visiveis.reduce((total, l) => total + l.base, 0);
   const impactoFiltrado = visiveis.reduce((total, l) => total + l.projetado - l.base, 0);
@@ -107,7 +89,7 @@ function Reajustes() {
   const visiveisMarcadas = visiveis.filter((l) => marcadas.has(l.id)).length;
   const todasVisiveis = visiveis.length > 0 && visiveisMarcadas === visiveis.length;
 
-  if (!h || !cfg || entradasQuery.isLoading) {
+  if (!h || !cfg || entradasQuery.isLoading || pessoaisQuery.isLoading) {
     return <div className="px-6 py-8 text-muted-foreground lg:px-10">Carregando…</div>;
   }
 
@@ -151,7 +133,13 @@ function Reajustes() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Reajustes das entradas</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Entradas do escritório. Marque as entradas, aplique um percentual a todas de uma vez ou digite o percentual direto na linha, e salve no final. A planilha continua disponível.</p>
+          <div className="mt-3">
+            <select aria-label="Filtrar entradas por área" className={sel} value={areaF} onChange={e => { setAreaF(e.target.value); ultimoClique.current = null; }}>
+              <option value="TODAS">Todas as entradas</option>
+              <option value="Escritório">Entradas do escritório</option>
+              <option value="Pessoal">Entradas pessoais</option>
+            </select>
+          </div>
         </div>
         <LinkImportar tipo="reajustes" rotulo="Importar reajustes por planilha" variant="outline" />
       </div>
@@ -166,7 +154,7 @@ function Reajustes() {
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label="Filtrar por carteira" className={sel} value={categoriaF} onChange={(e) => setCategoriaF(e.target.value)}>
-            <option value="TODAS">Todas as carteiras</option>
+            <option value="TODAS">Todas as carteiras / categorias</option>
             {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           <select aria-label="Filtrar por situação" className={sel} value={situacaoF} onChange={(e) => setSituacaoF(e.target.value as Situacao)}>
@@ -174,8 +162,9 @@ function Reajustes() {
           </select>
           <div className="relative min-w-60 flex-1">
             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-            <Input aria-label="Buscar entrada" className="pl-8" placeholder="Buscar entrada ou carteira" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            <Input aria-label="Buscar entrada" className="pl-8" placeholder="Buscar entrada, carteira, banco, grupo ou setor" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
+          <Button type="button" size="sm" variant="ghost" onClick={() => { setAreaF("TODAS"); setCategoriaF("TODAS"); setSituacaoF("TODAS"); setBusca(""); setFiltros({}); ultimoClique.current = null; }}><X className="size-4" />Limpar filtros</Button>
         </div>
 
         <div className="surface-card z-20 space-y-3 p-3 lg:sticky lg:top-2" role="region" aria-label="Edição em lote">
@@ -213,13 +202,17 @@ function Reajustes() {
             <thead className="text-xs text-muted-foreground">
               <tr className="border-b text-right">
                 <th className="w-10 px-3 py-3 text-left"><Checkbox aria-label="Marcar todas as entradas do filtro" checked={todasVisiveis ? true : visiveisMarcadas ? "indeterminate" : false} onCheckedChange={(v) => marcarVisiveis(v === true)} /></th>
-                <th className="px-3 py-3 text-left">Entrada</th>
-                <th className="px-3 py-3 text-left">Carteira</th>
-                <th className="px-3 py-3 text-left">Reajustar</th>
-                <th className="px-3 py-3">Índice anual %</th>
-                <th className="px-3 py-3">Valor base/mês</th>
-                <th className="px-3 py-3">Em {h.y0}/mês</th>
-                <th className="px-3 py-3">Diferença/mês</th>
+                {cabecalho("nome", "Entrada")}
+                {cabecalho("area", "Área")}
+                {cabecalho("categoria", "Carteira / Categoria")}
+                {cabecalho("grupo", "Grupo")}
+                {cabecalho("setor", "Setor")}
+                {cabecalho("banco", "Banco")}
+                {cabecalho("sobe", "Reajustar")}
+                {cabecalho("indice", "Índice anual %")}
+                {cabecalho("base", "Valor base/mês")}
+                {cabecalho("projetado", `Em ${h.y0}/mês`)}
+                {cabecalho("diferenca", "Diferença/mês")}
                 <th className="w-10 px-2 py-3" />
               </tr>
             </thead>
@@ -231,7 +224,11 @@ function Reajustes() {
                   <tr key={l.id} className={cn("border-b last:border-0", marcada && "bg-secondary/60", l.alterada && "border-l-2 border-l-warning")}>
                     <td className="px-3 py-2"><Checkbox aria-label={`Marcar ${l.nome}`} checked={marcada} onClick={(e) => { e.preventDefault(); marcar(i, l.id, !marcada, e.shiftKey); }} /></td>
                     <td className="px-3 py-2 font-medium">{l.nome}{l.excecao && <span className="chip-base ml-2 bg-secondary text-secondary-foreground">individual</span>}{l.alterada && <span className="chip-base ml-2 bg-warning/15 text-warning">não salvo</span>}</td>
+                    <td className="px-3 py-2"><span className={cn("chip-base", l.area === "Pessoal" ? "bg-personal/10 text-personal" : "bg-office/10 text-office")}>{l.area}</span></td>
                     <td className="px-3 py-2">{l.categoria}</td>
+                    <td className="px-3 py-2">{l.grupo}</td>
+                    <td className="px-3 py-2">{l.setor}</td>
+                    <td className="px-3 py-2">{l.banco}</td>
                     <td className="px-3 py-2">
                       <select aria-label={`Reajustar ${l.nome}`} className="h-8 rounded-md border border-input bg-background px-2 text-sm" value={l.sobe ? "S" : "N"}
                         onChange={(e) => setRascunho((r) => rascunhoComSobe(r, [l], e.target.value === "S"))}>
@@ -262,7 +259,7 @@ function Reajustes() {
                   </tr>
                 );
               })}
-              {!visiveis.length && <tr><td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">Nenhuma entrada encontrada com estes filtros.</td></tr>}
+              {!visiveis.length && <tr><td colSpan={13} className="px-3 py-8 text-center text-muted-foreground">Nenhuma entrada encontrada com estes filtros.</td></tr>}
             </tbody>
           </table>
         </div>

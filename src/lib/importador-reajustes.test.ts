@@ -27,12 +27,22 @@ function contexto(): Ctx {
 }
 
 describe("modelo avulso de reajustes", () => {
-  it("exporta somente entradas do escritório e não oferece índice de saídas", () => {
+  it("exporta entradas do escritório e pessoais sem oferecer saídas", () => {
     const modelo = defDe("reajustes").exportar(contexto());
     expect(modelo).toContainEqual(["ENTRADAS", "Mensal", "Cliente A", "SIM", 5]);
     expect(modelo).not.toContainEqual(["ÍNDICE PADRÃO SAÍDAS %", 5.92]);
     expect(JSON.stringify(modelo)).not.toContain("Despesa B");
-    expect(JSON.stringify(modelo)).not.toContain("Entrada pessoal C");
+    expect(modelo).toContainEqual(["ENTRADAS PESSOAIS", "ENTRADAS PESSOAIS", "Entrada pessoal C", "SIM", 5]);
+  });
+
+  it("reconhece percentuais individuais para entradas pessoais na prévia", () => {
+    const previa = defDe("reajustes").ler([
+      ["GRUPO", "CATEGORIA", "NOME", "REAJUSTAR", "ÍNDICE ANUAL %"],
+      ["ENTRADAS PESSOAIS", "ENTRADAS PESSOAIS", "Entrada pessoal C", "SIM", 5.92],
+    ], contexto());
+    expect(previa.resumo).toBe("1 item de reajuste");
+    expect(previa.linhas[0]).toEqual(["ENTRADAS PESSOAIS", "ENTRADAS PESSOAIS", "Entrada pessoal C", "SIM", "5,92"]);
+    expect(previa.avisos).toEqual([]);
   });
 
   it("ignora saídas enviadas na planilha avulsa e mantém o backup completo", () => {

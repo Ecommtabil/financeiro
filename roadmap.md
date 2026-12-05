@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Incluir entradas pessoais em Reajustes e no modelo de planilha.
+- [x] Adicionar filtros no cabeçalho e nas colunas, e conferir seleção e edição filtradas.
+
 - [x] Reajustes: seleção de entradas, percentual em lote, edição na linha e salvamento único.
 - [x] Conferir lote, descarte, salvamento e restauração dos dados no computador e celular.
 
