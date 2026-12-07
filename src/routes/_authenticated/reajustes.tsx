@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { Download, FileText, RotateCcw, Save, Search, X } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, RotateCcw, Save, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { LinkImportar } from "@/components/link-importar";
 import { usePeriodo } from "@/components/app-shell";
 import type { Regra } from "@/lib/calc";
 import { linhasReajustes, atendeFiltros } from "@/lib/reajustes-entradas";
-import { baixarRelatorioReajustes, gerarRelatorioReajustes } from "@/lib/relatorio-reajustes";
+import { baixarExcelReajustes, baixarRelatorioReajustes, gerarRelatorioReajustes } from "@/lib/relatorio-reajustes";
 import { FiltroColunaReajustes } from "@/components/filtro-coluna-reajustes";
 import { useConfig, useSalvarConfig } from "@/lib/config";
 import { useLista } from "@/lib/dados";
@@ -158,8 +158,9 @@ function Reajustes() {
           {pdfPronto ? (
             <Button variant="outline" onClick={() => { void baixarRelatorioReajustes(pdfPronto.blob, `reajustes-${h.y0}.pdf`).catch(() => toast.error('Não foi possível baixar o PDF.')); }}><Download className="size-4" />Baixar PDF dos reajustes</Button>
           ) : (
-            <Button variant="outline" disabled={gerandoPdf || !linhas.length} title="Todos os itens, por alíquota e sem reajuste; inclui ambas as áreas, independentemente dos filtros." onClick={prepararPdf}><FileText className="size-4" />{gerandoPdf ? 'Gerando PDF…' : 'Gerar PDF dos reajustes'}</Button>
+            <Button variant="outline" disabled={gerandoPdf || !linhas.length} title="Todos os itens, por carteira, por percentual, reajustados e não reajustados; inclui ambas as áreas, independentemente dos filtros." onClick={prepararPdf}><FileText className="size-4" />{gerandoPdf ? 'Gerando PDF…' : 'Gerar PDF dos reajustes'}</Button>
           )}
+          <Button variant="outline" disabled={!linhas.length} title="Planilha com % de reajuste, valor anterior e valor atual, por carteira, por percentual, reajustados e não reajustados." onClick={() => { baixarExcelReajustes(linhas, h.y0).then(() => toast.success(pendentes ? 'Excel baixado: inclui alterações ainda não salvas.' : 'Excel dos reajustes baixado.')).catch(() => toast.error('Não foi possível gerar o Excel.')); }}><FileSpreadsheet className="size-4" />Baixar Excel dos reajustes</Button>
           <LinkImportar tipo="reajustes" rotulo="Importar reajustes por planilha" variant="outline" />
         </div>
       </div>

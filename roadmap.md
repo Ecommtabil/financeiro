@@ -46,3 +46,6 @@
 
 - [x] Restringir base zero ao cadastro, sem DRE nem transporte de saldos.
 - [x] Validar acumulados a partir de Y0 e navegação nos períodos.
+
+- [x] Relatório de reajustes por carteira, por percentual, reajustados e não reajustados (PDF).
+- [x] Exportar Excel dos reajustes com % de reajuste, valor anterior e valor atual.

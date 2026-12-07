@@ -11,7 +11,7 @@
 
 # Decisões técnicas
 
-- Keep PDF grouping in relatorio-reajustes.ts to reuse Reajustes screen values.
+- Keep Reajustes PDF/Excel grouping in relatorio-reajustes.ts to reuse screen values.
 
 - Keep theme state in the root ThemeProvider, persist it locally after hydration, and apply the shared dark class to the document; this keeps pages, mobile drawers and notifications on the same theme without SSR browser reads.
 
