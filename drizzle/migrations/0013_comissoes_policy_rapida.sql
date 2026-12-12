@@ -1,0 +1,1 @@
+ALTER POLICY dono ON public.comissoes USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);

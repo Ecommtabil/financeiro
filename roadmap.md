@@ -52,3 +52,6 @@
 
 - [x] Criar a tela Listas de seleção (criar, renomear, excluir) para todas as caixas de seleção.
 - [x] Padronizar a escrita dos itens (primeira letra de cada palavra maiúscula) nos dados e nas novas gravações.
+
+- [x] Controle de comissões (% sobre a receita da DRE) com relatório por ano, mês a mês e mês específico, PDF e importação por planilha.
+- [ ] Confirmar com o usuário a forma de cálculo da comissão (pergunta aberta; em uso: % sobre a receita).

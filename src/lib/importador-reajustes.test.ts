@@ -22,7 +22,7 @@ function contexto(): Ctx {
     entradas: [{ id: "e1", empresa: "Cliente A", carteira: "Mensal", valor: 1000, valores_base: {} } as Entrada],
     saidas: [{ id: "s1", descricao: "Despesa B", categoria: "Operação", destino: "ESCRITORIO", valor_fixo: 100, valores_mes: {} } as Saida],
     pessoais: [{ id: "p1", descricao: "Entrada pessoal C", valor: 500, valores_base: {} } as EntradaPessoal],
-    saldos: [], baixas: [], investimentos: [], bens: [], dividas: [], carteira: [],
+    saldos: [], baixas: [], investimentos: [], bens: [], dividas: [], carteira: [], comissoes: [],
   };
 }
 

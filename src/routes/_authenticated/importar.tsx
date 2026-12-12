@@ -38,6 +38,7 @@ const COMPORTA: Record<TipoImp, string> = {
   bens: "Substitui a lista inteira.",
   dividas: "Substitui a lista inteira.",
   carteira: "Substitui a lista inteira.",
+  comissoes: "Substitui a lista inteira.",
 };
 
 async function modelo(t: TipoImp) {

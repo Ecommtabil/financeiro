@@ -137,6 +137,46 @@ export type Database = {
         }
         Relationships: []
       }
+      comissoes: {
+        Row: {
+          carteira: string | null
+          cliente: string | null
+          comissionado: string
+          created_at: string
+          fim: string | null
+          id: string
+          inicio: string | null
+          origem: string
+          percentual: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          carteira?: string | null
+          cliente?: string | null
+          comissionado: string
+          created_at?: string
+          fim?: string | null
+          id?: string
+          inicio?: string | null
+          origem?: string
+          percentual?: number
+          user_id?: string
+        }
+        Update: {
+          carteira?: string | null
+          cliente?: string | null
+          comissionado?: string
+          created_at?: string
+          fim?: string | null
+          id?: string
+          inicio?: string | null
+          origem?: string
+          percentual?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       config: {
         Row: {
           anos_projecao: number

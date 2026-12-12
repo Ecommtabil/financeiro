@@ -85,6 +85,20 @@
       "when": 1797079697780,
       "tag": "0011_padroniza_listas_titulo",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797082692058,
+      "tag": "0012_comissoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797082711567,
+      "tag": "0013_comissoes_policy_rapida",
+      "breakpoints": true
     }
   ]
 }
