@@ -39,5 +39,5 @@
 - Keep Reajustes edits as an unsaved draft built by the helpers in `src/lib/reajustes-lote.ts` and write `config.regras_item` once on save, so batch and per-row changes preview with the shared calculation and other rules stay untouched.
 
 - Build Reajustes rows in `src/lib/reajustes-entradas.ts` from the shared calculation, so edits and totals match.
-- Compute commissions only in `src/lib/comissoes.ts` from `contasDoMes` revenue (CRUD in `comissoes-dados.ts`), so `/comissoes` always matches the DRE.
+- Commissions are office saídas in category Comissões, selected only by `src/lib/comissoes.ts` via `contasDoMes`, so `/comissoes` matches the DRE.
 - Keep select-list definitions, casing and rename helpers in `src/lib/listas.ts` (screen `/listas`); DB triggers apply the same casing.

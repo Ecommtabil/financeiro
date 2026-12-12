@@ -99,6 +99,13 @@
       "when": 1797082711567,
       "tag": "0013_comissoes_policy_rapida",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797082974589,
+      "tag": "0014_comissoes_deprecada",
+      "breakpoints": true
     }
   ]
 }

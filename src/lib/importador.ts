@@ -13,12 +13,12 @@ import {
   type Baixa, type Bem, type Divida, type GrupoDRE, type Investimento, type Regra, type Saldo,
 } from "./calc";
 
-export type TipoImp = "entradas" | "saidas" | "pessoais" | "saldos" | "baixas" | "reajustes" | "dre" | "investimentos" | "bens" | "dividas" | "carteira" | "comissoes";
+export type TipoImp = "entradas" | "saidas" | "pessoais" | "saldos" | "baixas" | "reajustes" | "dre" | "investimentos" | "bens" | "dividas" | "carteira";
 
 export type Ctx = {
   cfg: Config; h: Horizonte;
   entradas: Entrada[]; saidas: Saida[]; pessoais: EntradaPessoal[];
-  saldos: Saldo[]; baixas: Baixa[]; investimentos: Investimento[]; bens: Bem[]; dividas: Divida[]; carteira: Tables<"carteira">[]; comissoes: Tables<"comissoes">[];
+  saldos: Saldo[]; baixas: Baixa[]; investimentos: Investimento[]; bens: Bem[]; dividas: Divida[]; carteira: Tables<"carteira">[];
 };
 
 export type Previa = {
@@ -103,7 +103,7 @@ async function substituirImportados<T extends "entradas" | "saidas" | "entradas_
     if (error) throw error;
   }
 }
-async function substituirLista(t: "investimentos" | "bens" | "dividas" | "carteira" | "comissoes", itens: Record<string, unknown>[]) {
+async function substituirLista(t: "investimentos" | "bens" | "dividas" | "carteira", itens: Record<string, unknown>[]) {
   const ids = (await supabase.from(t).select("id")).data?.map((x) => x.id) ?? [];
   if (ids.length) { const d = await supabase.from(t).delete().in("id", ids); if (d.error) throw d.error; }
   if (itens.length) { const { error } = await supabase.from(t).insert(itens as never); if (error) throw error; }
@@ -600,30 +600,6 @@ export const TIPOS: Def[] = [
       };
     },
   },
-  {
-    id: "comissoes", titulo: "Comissões", aba: "COMISSOES", aliases: ["COMISSÕES"], chaves: ["COMISSIONADO"], contagem: "regras",
-    colunas: [["COMISSIONADO", "Quem recebe a comissão (obrigatório)"], ["CLIENTE", "Nome do cliente como está nas Entradas do escritório (opcional)"], ["CARTEIRA", "Carteira inteira (usada quando CLIENTE está vazio)"], ["PERCENTUAL", "% sobre a receita, ex.: 10 (CLIENTE e CARTEIRA vazios = toda a receita)"], ["INICIO", "mm/aaaa (opcional)"], ["FIM", "mm/aaaa (opcional)"]],
-    exportar: (c) => [["COMISSIONADO", "CLIENTE", "CARTEIRA", "PERCENTUAL", "INICIO", "FIM"],
-      ...c.comissoes.map((x) => [x.comissionado, x.cliente ?? "", x.carteira ?? "", Number(x.percentual), mmaaaa(x.inicio), mmaaaa(x.fim)])],
-    ler: (rows, c) => {
-      const h = acharCabecalho(rows, ["COMISSIONADO"]);
-      const cab = (rows[h] ?? []).map(norm);
-      const ci = { nome: col(cab, "COMISSIONADO"), cli: col(cab, "CLIENTE", "EMPRESA"), cart: col(cab, "CARTEIRA"), pct: col(cab, "PERCENT", "%"), ini: col(cab, "INICIO"), fim: col(cab, "FIM") };
-      const clientes = new Set(c.entradas.map((e) => norm(e.empresa)));
-      const itens: TablesInsert<"comissoes">[] = [], avisos: string[] = [];
-      for (const r of rows.slice(h + 1)) {
-        const comissionado = txt(r, ci.nome); if (!comissionado) continue;
-        const cliente = txt(r, ci.cli) || null;
-        if (cliente && !clientes.has(norm(cliente))) avisos.push(`Cliente "${cliente}" não está nas Entradas do escritório; a regra ficará sem valor.`);
-        itens.push({ comissionado, cliente, carteira: txt(r, ci.cart) || null, percentual: num(r, ci.pct) ?? 0, inicio: ci.ini >= 0 ? mesDe(r[ci.ini], c.h.base.ano) : null, fim: ci.fim >= 0 ? mesDe(r[ci.fim], c.h.base.ano) : null, origem: "import" });
-      }
-      return {
-        resumo: `${itens.length} regras de comissão`, avisos,
-        ...amostra(["Comissionado", "Cliente", "Carteira", "%", "Início", "Fim"], itens.map((i) => [i.comissionado, i.cliente ?? "", i.carteira ?? "", i.percentual, mmaaaa(i.inicio), mmaaaa(i.fim)])),
-        aplicar: async () => { await substituirLista("comissoes", itens); return `${itens.length} regras de comissão`; },
-      };
-    },
-  },
 ];
 
 export const defDe = (t: TipoImp) => TIPOS.find((d) => d.id === t)!;
@@ -634,11 +610,11 @@ export async function carregarCtx(): Promise<Ctx> {
   const { data: cfg, error } = await supabase.from("config").select("*").maybeSingle();
   if (error) throw error;
   if (!cfg?.base_data) throw new Error("Defina a base zero antes de importar.");
-  const [entradas, saidas, pessoais, saldos, baixas, investimentos, bens, dividas, carteira, comissoes] = await Promise.all([
+  const [entradas, saidas, pessoais, saldos, baixas, investimentos, bens, dividas, carteira] = await Promise.all([
     q<Entrada>("entradas"), q<Saida>("saidas"), q<EntradaPessoal>("entradas_pessoais"), q<Saldo>("saldos"), q<Baixa>("baixas"),
-    q<Investimento>("investimentos"), q<Bem>("bens"), q<Divida>("dividas"), q<Tables<"carteira">>("carteira"), q<Tables<"comissoes">>("comissoes"),
+    q<Investimento>("investimentos"), q<Bem>("bens"), q<Divida>("dividas"), q<Tables<"carteira">>("carteira"),
   ]);
-  return { cfg, h: calcularHorizonte(cfg.base_data, cfg.anos_projecao, cfg.incluir_restante), entradas, saidas, pessoais, saldos, baixas, investimentos, bens, dividas, carteira, comissoes };
+  return { cfg, h: calcularHorizonte(cfg.base_data, cfg.anos_projecao, cfg.incluir_restante), entradas, saidas, pessoais, saldos, baixas, investimentos, bens, dividas, carteira };
 }
 
 const nomesAba = (d: Def) => [d.aba, ...(d.aliases ?? [])];

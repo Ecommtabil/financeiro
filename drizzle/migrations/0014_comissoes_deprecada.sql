@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.comissoes IS 'DEPRECATED: não usada; comissões vêm das saídas da categoria Comissões';
