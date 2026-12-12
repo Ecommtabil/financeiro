@@ -15,9 +15,9 @@
 
 - Keep theme state in the root ThemeProvider, persist it locally after hydration, and apply the shared dark class to the document; this keeps pages, mobile drawers and notifications on the same theme without SSR browser reads.
 
-- Keep module navigation in the shared collapsible sidebar in `app-shell.tsx` and reuse it in the mobile drawer; place period selectors side by side at the top right while keeping the area selector centered, wrapping the period controls below it on narrower screens to avoid overlap.
-- Keep Cadastro subview IDs in `src/lib/navegacao.ts` and its active view in the validated `aba` search parameter, so sidebar links, reloads and browser history open the same view.
-- O Cadastro tem 4 abas fixas (Entradas do escritório, Entradas pessoais, Saídas do escritório, Saídas pessoais); as duas de saídas usam o mesmo componente filtrado por `daArea(destino)`, para cada área cadastrar só o que lhe pertence.
+- Keep module navigation in the collapsible sidebar in `app-shell.tsx`, reused by the mobile drawer; period selectors sit top right, area selector centered, wrapping on narrow screens.
+- Keep Cadastro subview IDs in `src/lib/navegacao.ts` and the active view in the validated `aba` search parameter, so links, reloads and history open the same view.
+- As abas de saídas do Cadastro (escritório, pessoais, comissões) usam o mesmo componente `Saidas`, filtrado por `daArea(destino)` e `ehComissao`, para cada item aparecer num só lugar.
 - Cabeçalho + abas (`src/components/app-shell.tsx`) é renderizado pelo layout `_authenticated`, não pelo `__root`, para a tela de login ficar sem o layout do app.
 - Horizonte da projeção vem só de `calcularHorizonte` em `src/lib/horizonte.ts`, para toda tela usar a mesma regra de meses/anos/Y0.
 - Período do cabeçalho tem 3 fases (base zero = ano da base, 1 ano = Y0, projeção = depois de Y0) via `anosDaFase`; abas leem `usePeriodo()` (`colunas`, `anosPeriodo`, `mesesPeriodo`), para todas obedecerem ao mesmo recorte.
@@ -34,10 +34,10 @@
 - Do 2º reajuste em diante, o `fator` de `src/lib/calc.ts` usa `config.premissas` (% por ano, entradas/saídas, padrão = índice padrão); o 1º reajuste usa a regra do item/categoria, para a Projeção e todas as abas baterem.
 
 - Keep card chart presentation in `src/components/graficos-cartoes.tsx` and reuse the existing aggregates without changing financial calculations, so visualization modes always share the same values.
-- Keep projection charts in `src/components/graficos-projecao.tsx`, receiving annual adjusted and unadjusted totals from the route's existing calculation; this keeps visual comparisons consistent with the tables without duplicating financial logic.
+- Keep projection charts in `src/components/graficos-projecao.tsx`, fed by the route's existing annual totals, so charts match the tables without duplicated logic.
 - Use `mesesOperacionais` for financial movements and accumulated projections, and keep the base phase in Cadastro; this prevents cadastral months and opening cash from entering later statements while preserving adjustment references.
 - Keep Reajustes edits as an unsaved draft built by the helpers in `src/lib/reajustes-lote.ts` and write `config.regras_item` once on save, so batch and per-row changes preview with the shared calculation and other rules stay untouched.
 
 - Build Reajustes rows in `src/lib/reajustes-entradas.ts` from the shared calculation, so edits and totals match.
-- Commissions are office saídas in category Comissões, selected only by `src/lib/comissoes.ts` via `contasDoMes`, so `/comissoes` matches the DRE.
+- Commissions are office saídas in category Comissões, selected only by `src/lib/comissoes.ts`, so Cadastro › Comissões, `/comissoes` and the DRE match with no second table.
 - Keep select-list definitions, casing and rename helpers in `src/lib/listas.ts` (screen `/listas`); DB triggers apply the same casing.

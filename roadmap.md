@@ -55,3 +55,5 @@
 
 - [x] Controle de comissões pelas saídas já cadastradas na categoria Comissões (resposta do usuário), com relatório por ano, mês a mês e mês específico e PDF.
 - [x] Tabela de comissões da primeira versão marcada como não utilizada (vazia; exclusão bloqueada pelas permissões).
+
+- [x] Cadastro próprio de Comissões no menu Cadastro, ligado automaticamente à DRE e aos demais demonstrativos.

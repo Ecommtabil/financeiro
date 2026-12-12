@@ -1,4 +1,5 @@
-import { createFileRoute, type SearchSchemaInput } from "@tanstack/react-router";
+import { createFileRoute, Link, type SearchSchemaInput } from "@tanstack/react-router";
+import { categoriaComissao, ehComissao } from "@/lib/comissoes";
 import { toast } from "sonner";
 import { LinkImportar } from "@/components/link-importar";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -75,6 +76,7 @@ function Cadastro() {
         <TabsContent value="entradas-pes"><Pessoais busca={busca} /></TabsContent>
         <TabsContent value="saidas-esc"><Saidas busca={busca} area="ESCRITORIO" /></TabsContent>
         <TabsContent value="saidas-pes"><Saidas busca={busca} area="PESSOAL" /></TabsContent>
+        <TabsContent value="comissoes"><Saidas busca={busca} area="ESCRITORIO" comissoes /></TabsContent>
       </Tabs>
     </div>
   );
@@ -393,7 +395,8 @@ function EdicaoLote({ tabela, s, campos }: { tabela: "entradas" | "saidas" | "en
 }
 
 /* ---------------- Saídas ---------------- */
-function Saidas({ busca, area }: { busca: string; area: Area }) {
+/** `comissoes`: cadastro próprio das comissões (saídas do escritório da categoria Comissões); a aba de saídas do escritório mostra o restante. */
+function Saidas({ busca, area, comissoes = false }: { busca: string; area: Area; comissoes?: boolean }) {
   const { data = [] } = useLista("saidas");
   const { horizonte } = usePeriodo();
   const atualizar = useAtualizar("saidas");
@@ -406,9 +409,11 @@ function Saidas({ busca, area }: { busca: string; area: Area }) {
   const k1 = p ? chaveMes(p.ano, p.mes) : "";
   const doEscritorio = area === "ESCRITORIO";
   const rotulo = doEscritorio ? "do escritório" : "pessoais";
+  const nome = comissoes ? "comissões" : `saídas ${rotulo}`;
   const vazio = { descricao: "", categoria: "", pgto: "", banco: "", dia: "", destino: area as string, valor: "", ri: k1, rf: "" };
   const [f, setF] = useState(vazio);
-  const noArea = useMemo(() => data.filter((s) => daArea(s.destino, area)), [data, area]);
+  const noArea = useMemo(() => data.filter((s) => (comissoes ? ehComissao(s) : daArea(s.destino, area) && !ehComissao(s))), [data, area, comissoes]);
+  const qtdComissoes = useMemo(() => data.filter(ehComissao).length, [data]);
   const categorias = useMemo(() => opcoesDe(noArea, (s) => s.categoria), [noArea]);
   const listaBase = noArea.filter((s) => (!semDestino || !s.destino) && (!cat || chaveFiltro(s.categoria) === cat) && contem(busca, s.descricao, s.categoria, s.banco, s.pgto));
   const lista = ordenar(listaBase, ordem, (s) => s.descricao, (s) => valorSaidaNoMes(s, k1), (s) => s.dia);
@@ -427,22 +432,28 @@ function Saidas({ busca, area }: { busca: string; area: Area }) {
 
   return (
     <>
-      <Barra total={`${lista.length} saídas ${rotulo} · ${formatarBRL(lista.reduce((t, s) => t + valorSaidaNoMes(s, k1), 0))} em ${mesDeChave(k1)}`}>
-        {doEscritorio ? <label className="flex items-center gap-2 text-sm"><Checkbox checked={semDestino} onCheckedChange={(v) => setSemDestino(!!v)} />Mostrar só as sem destino</label> : null}
-        <Importar tipo="saidas" rotulo="saídas" />
+      {comissoes ? (
+        <p className="mt-4 text-sm text-muted-foreground">Cada comissão cadastrada aqui entra sozinha na DRE (linha Comissões), em Contas, na Projeção e no relatório de <Link to="/comissoes" className="underline">Comissões</Link>.</p>
+      ) : doEscritorio && qtdComissoes ? (
+        <p className="mt-4 text-sm text-muted-foreground">As {qtdComissoes} comissões ficam no cadastro próprio: <Link to="/cadastro" search={{ aba: "comissoes" }} className="underline">Cadastro › Comissões</Link>.</p>
+      ) : null}
+      <Barra total={`${lista.length} ${nome} · ${formatarBRL(lista.reduce((t, s) => t + valorSaidaNoMes(s, k1), 0))} em ${mesDeChave(k1)}`}>
+        {doEscritorio && !comissoes ? <label className="flex items-center gap-2 text-sm"><Checkbox checked={semDestino} onCheckedChange={(v) => setSemDestino(!!v)} />Mostrar só as sem destino</label> : null}
+        {comissoes ? null : <Importar tipo="saidas" rotulo="saídas" />}
       </Barra>
       <Form onSubmit={() => {
         const valor = paraNumero(f.valor);
-        if (!f.descricao.trim()) return void toast.error("Preencha a descrição.");
+        if (!f.descricao.trim()) return void toast.error(comissoes ? "Preencha o comissionado." : "Preencha a descrição.");
         if (valor == null) return void toast.error("Preencha o valor (ex.: 1.234,56).");
+        if (comissoes) return void inserir.mutate({ descricao: f.descricao.trim(), categoria: categoriaComissao(data), pgto: f.pgto || null, banco: f.banco ? normalizarBanco(f.banco) : null, dia: Number(f.dia) || null, destino: "ESCRITORIO", valor_fixo: valor, ri: f.ri || k1, rf: f.rf || null, origem: "manual" }, { onSuccess: () => { toast.success("Comissão adicionada."); setF(vazio); }, onError: (e) => toast.error(`Não foi possível adicionar: ${e.message}`) });
         inserir.mutate({ descricao: f.descricao.trim(), categoria: tituloCaso(f.categoria) || null, pgto: f.pgto || null, banco: f.banco ? normalizarBanco(f.banco) : null, dia: Number(f.dia) || null, destino: (f.destino || null) as Saida["destino"], valor_fixo: valor, ri: f.ri || k1, rf: f.rf || null, origem: "manual" }, { onSuccess: () => { toast.success("Adicionado."); setF(vazio); }, onError: (e) => toast.error(`Não foi possível adicionar: ${e.message}`) });
       }}>
-        <F l="Descrição"><Input className="h-8 w-56" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></F>
-        <F l="Categoria"><SelLista lista="cad_categorias" value={f.categoria} onChange={(v) => setF({ ...f, categoria: v ?? "" })} /></F>
+        <F l={comissoes ? "Comissionado" : "Descrição"}><Input className="h-8 w-56" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></F>
+        {comissoes ? null : <F l="Categoria"><SelLista lista="cad_categorias" value={f.categoria} onChange={(v) => setF({ ...f, categoria: v ?? "" })} /></F>}
         <F l="Pagamento"><SelLista lista="cad_pgtos" value={f.pgto} onChange={(v) => setF({ ...f, pgto: v ?? "" })} /></F>
         <F l="Banco"><SelLista lista="cad_bancos" value={f.banco} onChange={(v) => setF({ ...f, banco: v ?? "" })} /></F>
         <F l="Dia"><SelDia value={Number(f.dia) || null} onChange={(v) => setF({ ...f, dia: v ? String(v) : "" })} /></F>
-        <F l="Destino"><SelDestino value={f.destino} onChange={(v) => setF({ ...f, destino: v })} /></F>
+        {comissoes ? null : <F l="Destino"><SelDestino value={f.destino} onChange={(v) => setF({ ...f, destino: v })} /></F>}
         <F l="Valor/mês"><Input className="num h-8 w-28" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} placeholder="0,00" /></F>
         <F l="Início"><CampoMesForm valor={f.ri} onChange={(v) => setF({ ...f, ri: v })} /></F>
         <F l="Fim (opcional)"><CampoMesForm valor={f.rf} onChange={(v) => setF({ ...f, rf: v })} /></F>
@@ -451,11 +462,11 @@ function Saidas({ busca, area }: { busca: string; area: Area }) {
         <table className="w-full text-sm">
           <thead><tr className="border-b border-border">
             <CaixaTodos s={selS} />
-            <CabecalhoFiltro titulo="Descrição" ordem={ordem} ordens={["az", "za"]} onOrdem={setOrdem} />
-            <CabecalhoFiltro titulo="Categoria" filtro={cat} opcoes={categorias} onFiltro={setCat} />
+            <CabecalhoFiltro titulo={comissoes ? "Comissionado" : "Descrição"} ordem={ordem} ordens={["az", "za"]} onOrdem={setOrdem} />
+            {comissoes ? null : <CabecalhoFiltro titulo="Categoria" filtro={cat} opcoes={categorias} onFiltro={setCat} />}
             <th className={th}>Pagamento</th><th className={th}>Banco</th>
             <CabecalhoFiltro titulo="Dia" ordem={ordem} ordens={["dia"]} onOrdem={setOrdem} />
-            <th className={th}>Destino</th>
+            {comissoes ? null : <th className={th}>Destino</th>}
             <CabecalhoFiltro titulo={`Valor ${mesDeChave(k1)}`} ordem={ordem} ordens={["maior", "menor"]} onOrdem={setOrdem} />
             <th className={th}>Início</th><th className={th}>Fim</th><th className={th}></th>
           </tr></thead>
@@ -464,26 +475,26 @@ function Saidas({ busca, area }: { busca: string; area: Area }) {
               <tr key={s.id} className="border-b border-border/60">
                 <CaixaLinha s={selS} id={s.id} />
                 <td className={td}><CampoTexto valor={s.descricao} onSalvar={(v) => atualizar.mutate({ id: s.id, v: { descricao: v } })} /></td>
-                <td className={td}><SelLista lista="cad_categorias" value={s.categoria} onChange={(v) => atualizar.mutate({ id: s.id, v: { categoria: v } })} /></td>
+                {comissoes ? null : <td className={td}><SelLista lista="cad_categorias" value={s.categoria} onChange={(v) => atualizar.mutate({ id: s.id, v: { categoria: v } })} /></td>}
                 <td className={td}><SelLista lista="cad_pgtos" value={s.pgto} onChange={(v) => atualizar.mutate({ id: s.id, v: { pgto: v } })} /></td>
                 <td className={td}><SelLista lista="cad_bancos" value={s.banco} onChange={(v) => atualizar.mutate({ id: s.id, v: { banco: v } })} /></td>
                 <td className={td}><SelDia value={s.dia} onChange={(v) => atualizar.mutate({ id: s.id, v: { dia: v } })} /></td>
-                <td className={td}><SelDestino value={s.destino ?? ""} onChange={(v) => {
+                {comissoes ? null : <td className={td}><SelDestino value={s.destino ?? ""} onChange={(v) => {
                   atualizar.mutate({ id: s.id, v: { destino: (v || null) as Saida["destino"] } });
                   if (!daArea(v, area)) toast.info(v === "PESSOAL" ? "Movida para o Pessoal." : "Movida para o escritório.");
-                }} /></td>
+                }} /></td>}
                 <td className={td}><CampoValor valor={valorSaidaNoMes(s, k1)} onSalvar={(n) => editarValor(s, n)} /></td>
                 <td className={td}><CampoMes valor={s.ri} title="Vazio = desde o início do horizonte" onSalvar={(v) => atualizar.mutate({ id: s.id, v: { ri: v } })} /></td>
                 <td className={td}><CampoMes valor={s.rf} title="Vazio = contínua" onSalvar={(v) => atualizar.mutate({ id: s.id, v: { rf: v } })} /></td>
                 <td className={`${td} whitespace-nowrap`}><Botao12Meses nome={s.descricao} valorDe={(k) => valorSaida(s, k)} onSalvar={(rec) => atualizar.mutateAsync({ id: s.id, v: mesesSaida(s, rec) })} /><BotaoExcluir onConfirmar={() => excluir.mutate(s.id)} /></td>
               </tr>
             ))}
-            {!lista.length ? <tr><td colSpan={11} className="p-6 text-center text-muted-foreground">Nenhuma saída {doEscritorio ? "do escritório" : "pessoal"}.</td></tr> : null}
+            {!lista.length ? <tr><td colSpan={11} className="p-6 text-center text-muted-foreground">{comissoes ? "Nenhuma comissão cadastrada." : `Nenhuma saída ${doEscritorio ? "do escritório" : "pessoal"}.`}</td></tr> : null}
           </tbody>
         </table>
       </div>
       <EdicaoLote tabela="saidas" s={selS} campos={[
-        { k: "destino", l: "Destino", t: "destino" }, { k: "categoria", l: "Categoria", t: "maiusc" }, { k: "pgto", l: "Pagamento", t: "texto" },
+        ...(comissoes ? [] : [{ k: "destino", l: "Destino", t: "destino" }, { k: "categoria", l: "Categoria", t: "maiusc" }] satisfies CampoLote[]), { k: "pgto", l: "Pagamento", t: "texto" },
         { k: "banco", l: "Banco", t: "banco" }, { k: "dia", l: "Dia", t: "dia" }, { k: "valor_fixo", l: "Valor/mês (fixo)", t: "numero" },
         { k: "ri", l: "Início", t: "mes" }, { k: "rf", l: "Fim", t: "mes" },
       ]} />

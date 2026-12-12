@@ -107,7 +107,7 @@ function Comissoes() {
             </select>
           ) : null}
           <Button size="sm" variant="outline" onClick={() => pdf().catch((e) => toast.error(String(e)))}><FileText className="size-4" />PDF das comissões</Button>
-          <Button size="sm" asChild><Link to="/cadastro" search={{ aba: "saidas-esc" }}><Plus className="size-4" />Cadastrar comissão</Link></Button>
+          <Button size="sm" asChild><Link to="/cadastro" search={{ aba: "comissoes" }}><Plus className="size-4" />Cadastrar comissão</Link></Button>
         </div>
       </div>
 

@@ -9,6 +9,13 @@ const semAcento = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "
 export const ehComissao = (s: Pick<Saida, "categoria" | "destino">) =>
   destinoSaida(s as Saida) === "ESCRITORIO" && semAcento(s.categoria ?? "").includes("COMISS");
 
+/** Categoria gravada nas comissões novas: a já usada nos cadastros, ou "Comissões". */
+export function categoriaComissao(saidas: Pick<Saida, "categoria" | "destino">[]): string {
+  const cont = new Map<string, number>();
+  for (const s of saidas) if (ehComissao(s) && s.categoria) cont.set(s.categoria, (cont.get(s.categoria) ?? 0) + 1);
+  return [...cont.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Comissões";
+}
+
 export type LinhaComissao = { id: string; nome: string; valor: number };
 
 /** Comissões de um mês: valor projetado (reajustado) de cada saída de comissão. */

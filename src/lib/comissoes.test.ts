@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calcularHorizonte } from "./horizonte";
-import { comissoesDoMes, ehComissao } from "./comissoes";
+import { categoriaComissao, comissoesDoMes, ehComissao } from "./comissoes";
 import { totaisDoMes } from "./calc";
 import type { Config } from "./config";
 import type { Saida } from "./dados";
@@ -26,6 +26,13 @@ describe("comissões", () => {
     expect(soma(mar, dados, c5)).toBeCloseTo(1575);
     const t = totaisDoMes(mar, dados, c5, h).porCatEscritorio;
     expect(soma(mar, dados, c5)).toBeCloseTo((t["Comissões"] ?? 0) + (t["COMISSOES"] ?? 0));
+  });
+  it("comissão nova usa a categoria já cadastrada, ou Comissões, e entra na DRE sem outro passo", () => {
+    expect(categoriaComissao([])).toBe("Comissões");
+    expect(categoriaComissao([{ categoria: "Comissões Internas", destino: "ESCRITORIO" }, { categoria: "Comissões", destino: "PESSOAL" }])).toBe("Comissões Internas");
+    const d = { ...dados, saidas: [saida("n", "Novo", categoriaComissao([]), "ESCRITORIO", 700)] };
+    expect(soma(mar, d)).toBe(700);
+    expect(totaisDoMes(mar, d, cfg, h).porCatEscritorio["Comissões"]).toBe(700);
   });
   it("respeita a vigência da saída e não gera comissão no ano da base zero", () => {
     const d = { ...dados, saidas: [saida("a", "João", "Comissões", "ESCRITORIO", 1000, { ri: "2027-04", rf: "2027-06" })] };
