@@ -100,7 +100,7 @@ function Listas() {
       {GRUPOS.map((g) => (
         <section key={g} className="mt-8">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{g}</h2>
-          <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-3 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {LISTAS.filter((l) => l.grupo === g).map((d) => (
               <CartaoLista key={d.id} def={d} itens={itensDe(d, cl)} busca={busca} ocupado={ocupado || uso.isLoading}
                 onAdicionar={(t) => adicionar(d, t)} onRenomear={(i, t) => renomear(d, i, t)} onExcluir={(i) => excluir(d, i)}>
