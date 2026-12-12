@@ -1,23 +1,24 @@
+import { tituloCaso } from "./format";
 import { norm } from "./importacao";
 
 /** Seed inicial de categorias semânticas de cartão (lista cad_categorias). */
 export const CATEGORIAS_CARTAO_PADRAO = [
-  "ALIMENTAÇÃO",
-  "MERCADO",
-  "COMBUSTÍVEL",
-  "TRANSPORTE",
-  "ASSINATURAS",
-  "SAÚDE",
-  "EDUCAÇÃO",
-  "LAZER",
-  "MORADIA",
-  "SEGUROS",
-  "TECNOLOGIA",
-  "VESTUÁRIO",
-  "SERVIÇOS",
-  "PARCELAMENTOS",
-  "PROJEÇÃO",
-  "OUTROS",
+  "Alimentação",
+  "Mercado",
+  "Combustível",
+  "Transporte",
+  "Assinaturas",
+  "Saúde",
+  "Educação",
+  "Lazer",
+  "Moradia",
+  "Seguros",
+  "Tecnologia",
+  "Vestuário",
+  "Serviços",
+  "Parcelamentos",
+  "Projeção",
+  "Outros",
 ] as const;
 
 export type CategoriaCartaoPadrao = (typeof CATEGORIAS_CARTAO_PADRAO)[number];
@@ -27,7 +28,7 @@ type Regra = { cat: CategoriaCartaoPadrao; palavras: string[] };
 /** Ordem importa: primeira regra que casar vence. */
 const REGRAS: Regra[] = [
   {
-    cat: "ASSINATURAS",
+    cat: "Assinaturas",
     palavras: [
       "NETFLIX", "SPOTIFY", "PRIME VIDEO", "AMAZON PRIME", "AMAZONPRIME", "DISNEY", "GLOBOPLAY", "YOUTUBE",
       "DEEZER", "APPLE.COM/BILL", "ICLOUD", "MICROSOFT 365", "MICROSOFT*MICROSOFT", "GOOGLE ONE", "GOOGLE WORKSPACE",
@@ -36,11 +37,11 @@ const REGRAS: Regra[] = [
     ],
   },
   {
-    cat: "COMBUSTÍVEL",
+    cat: "Combustível",
     palavras: ["POSTO", "SHELL", "IPIRANGA", "PETROBRAS", "BR MANIA", "ALE COMBUST", "TEXACO", "RAIZEN", "COMBUSTIVEL", "COMBUSTÍVEL"],
   },
   {
-    cat: "ALIMENTAÇÃO",
+    cat: "Alimentação",
     palavras: [
       "IFOOD", "IFOOD", "RAPPI", "UBER EATS", "RESTAURANTE", "RESTAURANT", "PADARIA", "LANCHONETE", "PIZZARIA",
       "HAMBURGU", "MCDONALD", "BURGER", "SUBWAY", "OUTBACK", "STARBUCKS", "CAFETERIA", "BAR ", "CHURRASC",
@@ -48,57 +49,57 @@ const REGRAS: Regra[] = [
     ],
   },
   {
-    cat: "MERCADO",
+    cat: "Mercado",
     palavras: ["MERCADO", "SUPERMERCADO", "ATACADAO", "ATACADÃO", "CARREFOUR", "EXTRA ", "ASSAI", "ASSAÍ", "PAO DE ACUCAR", "PÃO DE AÇÚCAR", "SAMS CLUB", "MAKRO", "HORTIFRUTI"],
   },
   {
-    cat: "TRANSPORTE",
+    cat: "Transporte",
     palavras: ["UBER", "99APP", "99 POP", "CABIFY", "METRO", "MÉTRÔ", "ONIBUS", "ÔNIBUS", "PEDAGIO", "PEDÁGIO", "ESTACIONAMENTO", "PARKING", "GOL LINHAS", "AZUL ", "LATAM", "TAP AIR", "PASSAGEM"],
   },
   {
-    cat: "SAÚDE",
+    cat: "Saúde",
     palavras: ["FARMACIA", "FARMÁCIA", "DROGARIA", "DROGA RAIA", "DROGASIL", "PANVEL", "HOSPITAL", "CLINICA", "CLÍNICA", "LABORATOR", "DENTISTA", "ODONTO", "PLANO DE SAUDE", "UNIMED", "SULAMERICA"],
   },
   {
-    cat: "EDUCAÇÃO",
+    cat: "Educação",
     palavras: ["ESCOLA", "FACULDADE", "UNIVERSIDADE", "CURSO", "UDACITY", "COURSERA", "UDEMY", "ALURA", "IDIOMA", "COLEGIO", "COLÉGIO"],
   },
   {
-    cat: "LAZER",
+    cat: "Lazer",
     palavras: ["CINEMA", "THEATER", "TEATRO", "SHOW ", "INGRESSO", "STEAM", "PLAYSTATION", "XBOX", "NINTENDO", "PARQUE", "VIAGEM", "HOTEL", "BOOKING", "AIRBNB"],
   },
   {
-    cat: "MORADIA",
+    cat: "Moradia",
     palavras: ["CONDOMINIO", "CONDOMÍNIO", "ALUGUEL", "ENERGIA", "CEMIG", "ENEL", "CPFL", "SABESP", "SANEAGO", "AGUA", "ÁGUA", "GAS NATURAL", "GÁS NATURAL", "CLARO NET", "VIVO FIBRA", "OI FIBRA"],
   },
   {
-    cat: "SEGUROS",
+    cat: "Seguros",
     palavras: ["SEGURO", "SEGURADORA", "PORTO SEGURO", "ALLIANZ", "TOKIO MARINE", "AKAD SEGUROS", "BRADESCO AUTO", "MAPFRE", "SUL AMERICA", "CARTAO PROTEGIDO", "CARTÃO PROTEGIDO", "ANUIDADE"],
   },
   {
-    cat: "TECNOLOGIA",
+    cat: "Tecnologia",
     palavras: ["AMAZON.COM", "AMAZON BR", "AMAZONMKTPLC", "MAGALU", "MAGAZINE LUIZA", "AMERICANAS", "KABUM", "PICHAU", "FAST SHOP", "APPLE STORE", "SAMSUNG"],
   },
   {
-    cat: "VESTUÁRIO",
+    cat: "Vestuário",
     palavras: ["RENNER", "C&A", "CEA ", "ZARA", "SHEIN", "NIKE", "ADIDAS", "CENTAURO", "HERING", "RIACHUELO", "LOJAS AMERICANAS ROUPA"],
   },
   {
-    cat: "SERVIÇOS",
+    cat: "Serviços",
     palavras: ["ASAAS", "CONTABIL", "CONTÁBIL", "CARTORIO", "CARTÓRIO", "CORREIOS", "SERASA", "SPC ", "TAG PORTO", "SEM PARAR", "CONECTCAR", "VIVO", "TIM ", "CLARO", "OI "],
   },
 ];
 
 export function sugerirCategoriaLocal(descricao: string, tipo: "PONTUAL" | "PARCELA" | "ASSINATURA"): string {
   const n = norm(descricao);
-  if (!n) return "OUTROS";
-  if (/projecao|projeção|ajuste fatura/i.test(n) || tipo === "ASSINATURA" && /ajuste/i.test(n)) return "PROJEÇÃO";
+  if (!n) return "Outros";
+  if (/projecao|projeção|ajuste fatura/i.test(n) || tipo === "ASSINATURA" && /ajuste/i.test(n)) return "Projeção";
   for (const r of REGRAS) {
     if (r.palavras.some((p) => n.includes(norm(p)))) return r.cat;
   }
-  if (tipo === "ASSINATURA") return "ASSINATURAS";
-  if (tipo === "PARCELA") return "PARCELAMENTOS";
-  return "OUTROS";
+  if (tipo === "ASSINATURA") return "Assinaturas";
+  if (tipo === "PARCELA") return "Parcelamentos";
+  return "Outros";
 }
 
 /** Merge do seed em carteira_listas.cad_categorias sem remover itens do usuário. */
@@ -107,7 +108,7 @@ export function garantirCategoriasPadrao(
 ): { listas: Record<string, unknown>; mudou: boolean } {
   const base = { ...(carteiraListas ?? {}) };
   const atuais = Array.isArray(base["cad_categorias"])
-    ? (base["cad_categorias"] as unknown[]).map((v) => String(v).trim().toUpperCase()).filter(Boolean)
+    ? (base["cad_categorias"] as unknown[]).map((v) => tituloCaso(String(v))).filter(Boolean)
     : [];
   const set = new Set(atuais);
   let mudou = false;
@@ -153,7 +154,7 @@ export function agregarGastosPorCategoria(
     if (!i.incluir || !confirmadas.has(i.fatura_id)) continue;
     const v = Number(i.valor);
     if (!(v > 0)) continue;
-    const cat = (i.categoria?.trim().toUpperCase() || "OUTROS");
+    const cat = (tituloCaso(i.categoria ?? "") || "Outros");
     const comp = compPorFatura.get(i.fatura_id) ?? "";
     somaCat.set(cat, (somaCat.get(cat) ?? 0) + v);
     if (!somaCompCat.has(comp)) somaCompCat.set(comp, new Map());
@@ -182,11 +183,11 @@ export function agregarGastosPorCategoria(
       if (topSet.has(cat)) row[cat] = Math.round(v * 100) / 100;
       else outros += v;
     }
-    if (outros > 0 || porCategoria.length > TOP_N) row["Outros"] = Math.round(outros * 100) / 100;
+    if (outros > 0 || porCategoria.length > TOP_N) row["Demais"] = Math.round(outros * 100) / 100;
     return row;
   });
 
-  const categoriasTop = top.length && porCategoria.length > TOP_N ? [...top, "Outros"] : top.length ? top : ["OUTROS"];
+  const categoriasTop = top.length && porCategoria.length > TOP_N ? [...top, "Demais"] : top.length ? top : ["Outros"];
 
   return { porCompetencia, porCategoria, categoriasTop, total: Math.round(total * 100) / 100 };
 }

@@ -38,7 +38,13 @@ const BANCOS_NORMALIZADOS: Array<[RegExp, string]> = [
   [/^BRASIL$/, "BANCO DO BRASIL"],
 ];
 
-/** Compara sem acento e em maiúsculas, aplicando os apelidos conhecidos. */
+/** "DESPESAS operacionais" -> "Despesas Operacionais" (mesma regra do banco de dados). */
+export function tituloCaso(valor: string): string {
+  return valor.trim().replace(/\s+/g, " ").toLowerCase()
+    .replace(/(^|[^\p{L}\p{N}])(\p{L})/gu, (_m, antes: string, letra: string) => antes + letra.toUpperCase());
+}
+
+/** Compara sem acento e sem diferenciar maiúsculas, aplica os apelidos conhecidos e devolve no padrão de escrita. */
 export function normalizarBanco(nome: string): string {
   const base = nome
     .normalize("NFD")
@@ -48,7 +54,7 @@ export function normalizarBanco(nome: string): string {
     .toUpperCase();
 
   for (const [padrao, destino] of BANCOS_NORMALIZADOS) {
-    if (padrao.test(base)) return destino;
+    if (padrao.test(base)) return tituloCaso(destino);
   }
-  return base;
+  return tituloCaso(base);
 }

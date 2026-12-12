@@ -1,22 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ListChecks } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
 import { useConfig, useSalvarConfig } from "@/lib/config";
 import { useLista } from "@/lib/dados";
-import { normalizarBanco } from "@/lib/format";
+import { COLUNAS_USO, itensSalvos, padronizar, type LinhaUso, type TabelaUso, type UsoListas } from "@/lib/listas";
 
 /** Pré-cadastro de categorias, pagamentos, bancos e listas das entradas (salvo em config.carteira_listas com prefixo cad_). */
 export type ChaveLista = "cad_categorias" | "cad_pgtos" | "cad_bancos" | "cad_carteiras" | "cad_grupos" | "cad_setores" | "cad_regimes";
 const ROTULO: Record<ChaveLista, string> = { cad_categorias: "Categorias", cad_pgtos: "Pagamentos", cad_bancos: "Bancos", cad_carteiras: "Carteiras", cad_grupos: "Grupos", cad_setores: "Setores", cad_regimes: "Regimes" };
 const sel = "h-7 max-w-44 rounded-md border border-input bg-background px-1.5 text-sm";
 
-const limpar = (k: ChaveLista, v: string) => {
-  const t = v.trim().replace(/\s+/g, " ");
-  if (!t) return "";
-  return k === "cad_bancos" ? normalizarBanco(t) : k === "cad_categorias" ? t.toUpperCase() : t;
-};
+const limpar = (k: ChaveLista, v: string) => padronizar(k, v);
 const unicos = (k: ChaveLista, l: (string | null | undefined)[]) =>
   [...new Set(l.map((v) => limpar(k, v ?? "")).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
@@ -27,7 +24,7 @@ export function useListasCadastro() {
   const { data: entradas = [] } = useLista("entradas");
   const { data: pessoais = [] } = useLista("entradas_pessoais");
   const todas = (cfg?.carteira_listas ?? {}) as Record<string, unknown>;
-  const salvas = (k: ChaveLista) => (Array.isArray(todas[k]) ? (todas[k] as string[]) : []);
+  const salvas = (k: ChaveLista) => itensSalvos(todas, k);
   const listas = useMemo(() => ({
     cad_categorias: unicos("cad_categorias", [...salvas("cad_categorias"), ...saidas.map((s) => s.categoria)]),
     cad_pgtos: unicos("cad_pgtos", [...salvas("cad_pgtos"), ...saidas.map((s) => s.pgto)]),
@@ -77,42 +74,22 @@ export function SelDia({ value, onChange }: { value: number | null; onChange: (v
   );
 }
 
-/** Botão + janela para editar o pré-cadastro (um item por linha). */
+/** Atalho para a tela onde todas as listas são editadas. */
 export function BotaoListas() {
-  const { listas, gravarTodas } = useListasCadastro();
-  const [aberto, setAberto] = useState(false);
-  const [txt, setTxt] = useState<Record<ChaveLista, string>>({} as Record<ChaveLista, string>);
-  const abrir = () => {
-    setTxt(Object.fromEntries((Object.keys(ROTULO) as ChaveLista[]).map((k) => [k, listas[k].join("\n")])) as Record<ChaveLista, string>);
-    setAberto(true);
-  };
-  const salvar = async () => {
-    try {
-      await gravarTodas(Object.fromEntries((Object.keys(txt) as ChaveLista[]).map((k) => [k, txt[k].split("\n")])) as Record<ChaveLista, string[]>);
-      toast.success("Listas salvas.");
-      setAberto(false);
-    } catch (e) { toast.error(`Não foi possível salvar: ${(e as Error).message}`); }
-  };
-  return (
-    <>
-      <Button variant="outline" size="sm" className="h-8" onClick={abrir}><ListChecks className="size-4" />Listas</Button>
-      <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Pré-cadastro das listas</DialogTitle>
-            <DialogDescription>Um item por linha. Itens já usados em algum cadastro continuam aparecendo nas listas.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {(Object.keys(ROTULO) as ChaveLista[]).map((k) => (
-              <label key={k} className="text-sm">
-                <span className="text-xs text-muted-foreground">{ROTULO[k]}</span>
-                <textarea className="mt-1 h-72 w-full rounded-md border border-input bg-background p-2 text-sm" value={txt[k]} onChange={(e) => setTxt({ ...txt, [k]: e.target.value })} />
-              </label>
-            ))}
-          </div>
-          <DialogFooter><Button onClick={salvar}>Salvar listas</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+  return <Button asChild variant="outline" size="sm" className="h-8"><Link to="/listas"><ListChecks className="size-4" />Listas</Link></Button>;
+}
+
+/** Onde cada item das listas é usado nos cadastros. */
+export function useUsoListas() {
+  return useQuery({
+    queryKey: ["listas-uso"],
+    queryFn: async () => {
+      const pares = await Promise.all((Object.keys(COLUNAS_USO) as TabelaUso[]).map(async (t) => {
+        const { data, error } = await supabase.from(t as "saidas").select(COLUNAS_USO[t]);
+        if (error) throw error;
+        return [t, (data ?? []) as unknown as LinhaUso[]] as const;
+      }));
+      return Object.fromEntries(pares) as UsoListas;
+    },
+  });
 }

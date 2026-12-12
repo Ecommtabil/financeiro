@@ -49,3 +49,6 @@
 
 - [x] Relatório de reajustes por carteira, por percentual, reajustados e não reajustados (PDF).
 - [x] Exportar Excel dos reajustes com % de reajuste, valor anterior e valor atual.
+
+- [x] Criar a tela Listas de seleção (criar, renomear, excluir) para todas as caixas de seleção.
+- [x] Padronizar a escrita dos itens (primeira letra de cada palavra maiúscula) nos dados e nas novas gravações.

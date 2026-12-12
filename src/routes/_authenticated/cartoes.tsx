@@ -433,7 +433,7 @@ function FaturaAccordion({
                         value={i.categoria}
                         onChange={(v) => {
                           if (salvando) return;
-                          onSalvar(i, { categoria: v ?? "OUTROS" });
+                          onSalvar(i, { categoria: v ?? "Outros" });
                         }}
                       />
                     </td>

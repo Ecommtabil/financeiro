@@ -38,4 +38,5 @@
 - Use `mesesOperacionais` for financial movements and accumulated projections, and keep the base phase in Cadastro; this prevents cadastral months and opening cash from entering later statements while preserving adjustment references.
 - Keep Reajustes edits as an unsaved draft built by the helpers in `src/lib/reajustes-lote.ts` and write `config.regras_item` once on save, so batch and per-row changes preview with the shared calculation and other rules stay untouched.
 
-- Build office and personal Reajustes rows in `src/lib/reajustes-entradas.ts` using the shared calculation and item IDs; this keeps filtered batch edits and statement totals consistent without mixing areas.
+- Build Reajustes rows in `src/lib/reajustes-entradas.ts` from the shared calculation, so edits and totals match.
+- Keep select-list definitions, casing and rename helpers in `src/lib/listas.ts` (screen `/listas`); DB triggers apply the same casing.

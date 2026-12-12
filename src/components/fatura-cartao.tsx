@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { SelDia, SelLista, useListasCadastro } from "@/components/listas-cadastro";
 import { chaveMes, norm, paraNumero } from "@/lib/importacao";
-import { formatarBRL, formatarMes, formatarNumero } from "@/lib/format";
+import { formatarBRL, formatarMes, formatarNumero, tituloCaso } from "@/lib/format";
 import { usePeriodo } from "@/components/app-shell";
 import { valorSaida } from "@/lib/calc";
 import type { Saida } from "@/lib/dados";
@@ -104,7 +104,7 @@ export function FaturaCartao({ busca }: { busca: string }) {
   const novasSugeridas = useMemo(() => {
     const set = new Set<string>();
     for (const i of itens) {
-      if (i.categoriaNovaSugerida && i.categoria.trim()) set.add(i.categoria.trim().toUpperCase());
+      if (i.categoriaNovaSugerida && i.categoria.trim()) set.add(tituloCaso(i.categoria));
     }
     return [...set];
   }, [itens]);
@@ -137,7 +137,7 @@ export function FaturaCartao({ busca }: { busca: string }) {
 
   async function enriquecerCategoriasIa(lista: LancamentoFatura[]): Promise<LancamentoFatura[]> {
     const conhecidas = listas.cad_categorias;
-    const pendentes = lista.filter((i) => i.categoria === "OUTROS" || !i.categoria);
+    const pendentes = lista.filter((i) => norm(i.categoria) === "OUTROS" || !i.categoria);
     if (!sugerirCatIa || !pendentes.length) return lista;
     const sugestoes = await sugerirCategoriasIa({
       data: {
@@ -210,7 +210,7 @@ export function FaturaCartao({ busca }: { busca: string }) {
     return {
       id: `manual-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       data: "", descricao: "", valor: 0, tipo: "PONTUAL",
-      parcelaAtual: null, parcelasTotal: null, categoria: "CARTÃO", destino: "PESSOAL", incluir: true,
+      parcelaAtual: null, parcelasTotal: null, categoria: "Cartão", destino: "PESSOAL", incluir: true,
     };
   }
 

@@ -91,7 +91,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mesesPeriodo = useMemo(() => colunas.flatMap((c) => c.meses), [colunas]);
   const ROT_FASE: Record<Fase, string> = { base: "Período base zero", ano1: "Período 1 ano", projecao: "Período projeção" };
   const abaAtual = ABAS.find((a) => (a.to === "/" ? pathname === "/" : pathname.startsWith(a.to)));
-  const modulo = pathname.startsWith("/cadastro") ? "cadastro"
+  const emCadastro = pathname.startsWith("/cadastro");
+  const modulo = emCadastro || pathname.startsWith("/listas") ? "cadastro"
     : pathname.startsWith("/cartoes") ? "cartoes"
     : pathname.startsWith("/reajustes") ? "reajustes"
     : pathname.startsWith("/projecao") ? "projecao"
@@ -147,10 +148,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </CollapsibleTrigger>
             <CollapsibleContent className="space-y-1 pb-2 pl-5 pt-1">
               {m.id === "cadastro" ? ABAS_CADASTRO.map((aba) => (
-                <Button key={aba.id} asChild variant="ghost" className={estiloLink(modulo === "cadastro" && cadastroAtual === aba.id)}>
-                  <Link to="/cadastro" search={{ aba: aba.id }} aria-current={modulo === "cadastro" && cadastroAtual === aba.id ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
+                <Button key={aba.id} asChild variant="ghost" className={estiloLink(emCadastro && cadastroAtual === aba.id)}>
+                  <Link to="/cadastro" search={{ aba: aba.id }} aria-current={emCadastro && cadastroAtual === aba.id ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
                 </Button>
-              )) : m.id === "analise" ? abasVisiveis.map((aba) => (
+              )).concat(
+                <Button key="listas" asChild variant="ghost" className={estiloLink(pathname.startsWith("/listas"))}>
+                  <Link to="/listas" aria-current={pathname.startsWith("/listas") ? "page" : undefined} onClick={fecharMenu}>Listas de seleção</Link>
+                </Button>,
+              ) : m.id === "analise" ? abasVisiveis.map((aba) => (
                 <Button key={aba.to} asChild variant="ghost" className={estiloLink(pathname === aba.to)}>
                   <Link to={aba.to} aria-current={pathname === aba.to ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
                 </Button>

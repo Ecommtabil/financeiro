@@ -6,6 +6,7 @@ import { BotaoExcluir } from "@/components/botao-excluir";
 import { daArea, useArea, usePeriodo } from "@/components/app-shell";
 import { BotaoImportarPat, CampoNum, CampoTxt, Ind, Op, selectCls } from "@/components/patrimonio-ui";
 import { useConfig } from "@/lib/config";
+import { itensSalvos } from "@/lib/listas";
 import { useLista } from "@/lib/dados";
 import { formatarBRL } from "@/lib/format";
 import { chaveMes, evolucaoInvestimento, saidaDeInvestimento, tipoInvestimentoSugerido, type Investimento, type MesInvest } from "@/lib/calc";
@@ -25,7 +26,6 @@ export const Route = createFileRoute("/_authenticated/investimentos")({
   component: Investimentos,
 });
 
-const TIPOS = ["Aplicação", "Consórcio", "Previdência", "Imóvel", "Ações", "Outro"];
 
 function Investimentos() {
   const { horizonte: h, colunas, periodo } = usePeriodo();
@@ -100,7 +100,7 @@ function Investimentos() {
                 return (
                   <tr key={i.id} className="border-t">
                     <td className="p-2"><CampoTxt valor={i.nome} onSalvar={(s) => s && up({ nome: s })} className="min-w-40" /></td>
-                    <td className="p-2"><select className={selectCls} value={i.tipo} onChange={(e) => up({ tipo: e.target.value })}>{[...new Set([...TIPOS, i.tipo])].map((t) => <option key={t}>{t}</option>)}</select></td>
+                    <td className="p-2"><select className={selectCls} value={i.tipo} onChange={(e) => up({ tipo: e.target.value })}>{[...new Set([...itensSalvos(cfg?.carteira_listas as Record<string, unknown> | undefined, "inv_tipos"), i.tipo])].map((t) => <option key={t}>{t}</option>)}</select></td>
                     <td className="p-2"><CampoTxt valor={i.instituicao} onSalvar={(s) => up({ instituicao: s })} className="w-32" /></td>
                     <td className="p-2"><select className={selectCls} value={i.destino ?? ""} onChange={(e) => up({ destino: e.target.value || null })}><option value="">—</option><option value="ESCRITORIO">Escritório</option><option value="PESSOAL">Pessoal</option></select></td>
                     <td className="p-2"><CampoNum valor={Number(i.saldo_inicial)} onSalvar={(n) => up({ saldo_inicial: n })} className="w-32" /></td>

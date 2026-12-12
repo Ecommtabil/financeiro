@@ -1,3 +1,4 @@
+import { tituloCaso } from "./format";
 /**
  * Espelho visual Lovable: hooks de cartões com store em memória (sem Postgres/Supabase de cartões).
  * Produção real fica no GitLab financeiro-ecommtabil.
@@ -76,20 +77,20 @@ function seedStore(): Store {
   };
 
   const itens: FaturaItem[] = [
-    { id: "i1", fatura_id: fSafra.id, data: "25/10", descricao: "OPENAI *CHATGPT SU OPENAI.COM", valor: 106.92, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "ASSINATURAS", destino: "PESSOAL", incluir: true },
-    { id: "i2", fatura_id: fSafra.id, data: "30/10", descricao: "ANTHROPIC* CLAUDE", valor: 300.09, tipo: "PONTUAL", parcela_atual: null, parcelas_total: null, categoria: "TECNOLOGIA", destino: "ESCRITORIO", incluir: true },
-    { id: "i3", fatura_id: fSafra.id, data: "17/10", descricao: "LOVABLE LOVABLE.DE", valor: 114.78, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "ASSINATURAS", destino: "ESCRITORIO", incluir: true },
-    { id: "i4", fatura_id: fSafra.id, data: "10/10", descricao: "AKAD SEGUROS PARC06/10", valor: 216.56, tipo: "PARCELA", parcela_atual: 6, parcelas_total: 10, categoria: "SEGUROS", destino: "PESSOAL", incluir: true },
-    { id: "i5", fatura_id: fSafra.id, data: "05/10", descricao: "AZULGHWF2C PARC05/06", valor: 121, tipo: "PARCELA", parcela_atual: 5, parcelas_total: 6, categoria: "TRANSPORTE", destino: "PESSOAL", incluir: true },
-    { id: "i6", fatura_id: fPorto.id, data: "10/09", descricao: "AMAZON BR 02/02", valor: 128.47, tipo: "PARCELA", parcela_atual: 2, parcelas_total: 2, categoria: "TECNOLOGIA", destino: "PESSOAL", incluir: true },
-    { id: "i7", fatura_id: fPorto.id, data: "10/10", descricao: "PORTO SEGURO CONSORCIO", valor: 1680.05, tipo: "PONTUAL", parcela_atual: null, parcelas_total: null, categoria: "SEGUROS", destino: "PESSOAL", incluir: true },
-    { id: "i8", fatura_id: fPorto.id, data: "06/10", descricao: "ASA CEGN DA SILVA IDIO", valor: 916.67, tipo: "PONTUAL", parcela_atual: null, parcelas_total: null, categoria: "EDUCAÇÃO", destino: "PESSOAL", incluir: true },
-    { id: "i9", fatura_id: fPorto.id, data: "15/10", descricao: "TOKIO MARINE AUTO", valor: 365.63, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "SEGUROS", destino: "PESSOAL", incluir: true },
-    { id: "i10", fatura_id: fMp.id, data: "09/09", descricao: "MERCADOLIVRE*MERCADOLIVRE Parcela 3 de 15", valor: 107.66, tipo: "PARCELA", parcela_atual: 3, parcelas_total: 15, categoria: "TECNOLOGIA", destino: "PESSOAL", incluir: true },
-    { id: "i11", fatura_id: fMp.id, data: "16/09", descricao: "MERCADOLIVRE*MERCADOLIVRE Parcela 2 de 15", valor: 349.26, tipo: "PARCELA", parcela_atual: 2, parcelas_total: 15, categoria: "TECNOLOGIA", destino: "PESSOAL", incluir: true },
-    { id: "i12", fatura_id: fMp.id, data: "30/10", descricao: "Amazon Music", valor: 25.9, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "ASSINATURAS", destino: "PESSOAL", incluir: true },
-    { id: "i13", fatura_id: fMp.id, data: "25/03", descricao: "MP*4PRODUTOS Parcela 8 de 10", valor: 442.79, tipo: "PARCELA", parcela_atual: 8, parcelas_total: 10, categoria: "OUTROS", destino: "PESSOAL", incluir: true },
-    { id: "i14", fatura_id: fMp.id, data: "15/10", descricao: "MP*CHUBBSEGUROSBRASILSA", valor: 5.99, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "SEGUROS", destino: "PESSOAL", incluir: true },
+    { id: "i1", fatura_id: fSafra.id, data: "25/10", descricao: "OPENAI *CHATGPT SU OPENAI.COM", valor: 106.92, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "Assinaturas", destino: "PESSOAL", incluir: true },
+    { id: "i2", fatura_id: fSafra.id, data: "30/10", descricao: "ANTHROPIC* CLAUDE", valor: 300.09, tipo: "PONTUAL", parcela_atual: null, parcelas_total: null, categoria: "Tecnologia", destino: "ESCRITORIO", incluir: true },
+    { id: "i3", fatura_id: fSafra.id, data: "17/10", descricao: "LOVABLE LOVABLE.DE", valor: 114.78, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "Assinaturas", destino: "ESCRITORIO", incluir: true },
+    { id: "i4", fatura_id: fSafra.id, data: "10/10", descricao: "AKAD SEGUROS PARC06/10", valor: 216.56, tipo: "PARCELA", parcela_atual: 6, parcelas_total: 10, categoria: "Seguros", destino: "PESSOAL", incluir: true },
+    { id: "i5", fatura_id: fSafra.id, data: "05/10", descricao: "AZULGHWF2C PARC05/06", valor: 121, tipo: "PARCELA", parcela_atual: 5, parcelas_total: 6, categoria: "Transporte", destino: "PESSOAL", incluir: true },
+    { id: "i6", fatura_id: fPorto.id, data: "10/09", descricao: "AMAZON BR 02/02", valor: 128.47, tipo: "PARCELA", parcela_atual: 2, parcelas_total: 2, categoria: "Tecnologia", destino: "PESSOAL", incluir: true },
+    { id: "i7", fatura_id: fPorto.id, data: "10/10", descricao: "PORTO SEGURO CONSORCIO", valor: 1680.05, tipo: "PONTUAL", parcela_atual: null, parcelas_total: null, categoria: "Seguros", destino: "PESSOAL", incluir: true },
+    { id: "i8", fatura_id: fPorto.id, data: "06/10", descricao: "ASA CEGN DA SILVA IDIO", valor: 916.67, tipo: "PONTUAL", parcela_atual: null, parcelas_total: null, categoria: "Educação", destino: "PESSOAL", incluir: true },
+    { id: "i9", fatura_id: fPorto.id, data: "15/10", descricao: "TOKIO MARINE AUTO", valor: 365.63, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "Seguros", destino: "PESSOAL", incluir: true },
+    { id: "i10", fatura_id: fMp.id, data: "09/09", descricao: "MERCADOLIVRE*MERCADOLIVRE Parcela 3 de 15", valor: 107.66, tipo: "PARCELA", parcela_atual: 3, parcelas_total: 15, categoria: "Tecnologia", destino: "PESSOAL", incluir: true },
+    { id: "i11", fatura_id: fMp.id, data: "16/09", descricao: "MERCADOLIVRE*MERCADOLIVRE Parcela 2 de 15", valor: 349.26, tipo: "PARCELA", parcela_atual: 2, parcelas_total: 15, categoria: "Tecnologia", destino: "PESSOAL", incluir: true },
+    { id: "i12", fatura_id: fMp.id, data: "30/10", descricao: "Amazon Music", valor: 25.9, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "Assinaturas", destino: "PESSOAL", incluir: true },
+    { id: "i13", fatura_id: fMp.id, data: "25/03", descricao: "MP*4PRODUTOS Parcela 8 de 10", valor: 442.79, tipo: "PARCELA", parcela_atual: 8, parcelas_total: 10, categoria: "Outros", destino: "PESSOAL", incluir: true },
+    { id: "i14", fatura_id: fMp.id, data: "15/10", descricao: "MP*CHUBBSEGUROSBRASILSA", valor: 5.99, tipo: "ASSINATURA", parcela_atual: null, parcelas_total: null, categoria: "Seguros", destino: "PESSOAL", incluir: true },
   ];
 
   return {
@@ -217,7 +218,7 @@ export async function salvarEConfirmarFatura(input: ConfirmarFaturaInput): Promi
       tipo: i.tipo,
       parcela_atual: i.parcelaAtual,
       parcelas_total: i.parcelasTotal,
-      categoria: i.categoria.trim().toUpperCase() || "OUTROS",
+      categoria: tituloCaso(i.categoria) || "Outros",
       destino: i.destino,
       incluir: i.incluir,
     });
@@ -331,7 +332,7 @@ export async function atualizarFaturaItem(input: AtualizarFaturaItemInput): Prom
   if (p.destino !== undefined) item.destino = p.destino;
   if (p.parcelaAtual !== undefined) item.parcela_atual = p.parcelaAtual;
   if (p.parcelasTotal !== undefined) item.parcelas_total = p.parcelasTotal;
-  if (p.categoria !== undefined) item.categoria = p.categoria.trim().toUpperCase() || "OUTROS";
+  if (p.categoria !== undefined) item.categoria = tituloCaso(p.categoria) || "Outros";
   if (p.incluir !== undefined) item.incluir = p.incluir;
   if (p.descricao !== undefined) item.descricao = p.descricao.trim();
   if (p.valor !== undefined) item.valor = p.valor;
@@ -364,7 +365,7 @@ export async function adicionarFaturaItem(op: {
     tipo: op.item.tipo,
     parcela_atual: op.item.parcelaAtual,
     parcelas_total: op.item.parcelasTotal,
-    categoria: op.item.categoria.trim().toUpperCase() || "OUTROS",
+    categoria: tituloCaso(op.item.categoria) || "Outros",
     destino: op.item.destino,
     incluir: op.item.incluir,
   });

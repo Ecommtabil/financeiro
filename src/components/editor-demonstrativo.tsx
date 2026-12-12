@@ -41,7 +41,7 @@ import {
   exibirMesNumerico,
   lerMesNumerico,
 } from "@/lib/edicao-demonstrativo";
-import { formatarBRL, formatarMes } from "@/lib/format";
+import { formatarBRL, formatarMes, tituloCaso } from "@/lib/format";
 import { norm, paraNumero } from "@/lib/importacao";
 import type { Horizonte, MesRef } from "@/lib/horizonte";
 import { cn } from "@/lib/utils";
@@ -355,7 +355,7 @@ function RenomearGrupo({ grupo }: { grupo: Grupo }) {
       const limpo = nome.trim().replace(/\s+/g, " ");
       if (!limpo) throw new Error("Informe o novo nome da categoria.");
       const campo = grupo.tabela === "entradas" ? "carteira" : "categoria";
-      const valor = campo === "categoria" ? limpo.toUpperCase() : limpo;
+      const valor = campo === "categoria" ? tituloCaso(limpo) : limpo;
       const { error } = await supabase
         .from(grupo.tabela)
         .update({ [campo]: valor } as never)
@@ -466,7 +466,7 @@ function ItemEditor({
       } else {
         Object.assign(v, {
           descricao: nome.trim(),
-          categoria: categoria?.trim().toUpperCase() || null,
+          categoria: tituloCaso(categoria ?? "") || null,
           destino: destino || null,
           ri: ini,
           rf: f,

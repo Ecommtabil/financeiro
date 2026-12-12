@@ -27,7 +27,7 @@ describe("importação de fatura de cartão", () => {
     expect(r.competencia).toBe("11/2026");
     expect(r.itens).toHaveLength(2);
     expect(r.itens[0]).toMatchObject({ tipo: "PARCELA", parcelaAtual: 2, parcelasTotal: 4, valor: 100 });
-    expect(r.itens[1]).toMatchObject({ tipo: "ASSINATURA", categoria: "ASSINATURAS" });
+    expect(r.itens[1]).toMatchObject({ tipo: "ASSINATURA", categoria: "Assinaturas" });
     expect(r.ignorados).toBe(1);
   });
 

@@ -341,7 +341,7 @@ export const TIPOS: Def[] = [
         const valores_mes: Record<string, number> = {};
         for (const m of meses) { const n = paraNumero(r[m.idx]); if (n) valores_mes[m.chave] = r6(n); }
         let categoria = txt(r, ci.cat) || null, pgto = txt(r, ci.pgto) || null;
-        if (categoria && /^(FISICO|VIRTUAL) ?\(\d{4}\)$/.test(norm(categoria))) { pgto = `CARTÃO ${categoria}`; categoria = "ASSINATURAS"; }
+        if (categoria && /^(FISICO|VIRTUAL) ?\(\d{4}\)$/.test(norm(categoria))) { pgto = `CARTÃO ${categoria}`; categoria = "Assinaturas"; }
         const destino = destinoDe(txt(r, ci.dest)) ?? antigos.get(norm(descricao)) ?? null;
         itens.push({ descricao, categoria, pgto, banco: banco(txt(r, ci.banco)), dia: dia(r[ci.vcto]), destino, valores_mes, valor_fixo: null, ri, rf, origem: "import" });
       }

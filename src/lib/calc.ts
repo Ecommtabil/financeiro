@@ -1,3 +1,4 @@
+import { normalizarBanco } from "./format";
 /** Módulo único de cálculo — usado por todas as telas. Chave de mês = "aaaa-mm". */
 import type { Tables } from "@/integrations/supabase/types";
 import type { Config } from "./config";
@@ -182,7 +183,7 @@ export function situacaoConta(c: Conta, baixas: Map<string, Baixa>, hoje = new D
   return "Em aberto";
 }
 
-const nb = (b?: string | null) => (b ?? "").trim().toUpperCase() || "SEM BANCO";
+const nb = (b?: string | null) => (b?.trim() ? normalizarBanco(b) : "Sem Banco");
 
 /** Saldo atual = informado + recebimentos − pagamentos baixados DEPOIS do atualizado_em do saldo. */
 export function saldosAtuais(saldos: Saldo[], baixas: Baixa[]): Map<string, { informado: number; atual: number; saldo?: Saldo }> {

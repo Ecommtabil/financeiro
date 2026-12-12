@@ -166,7 +166,7 @@ export async function lerImportacao(
     let pgto = texto(r[c.pgto]);
     if (categoria && /^(FISICO|VIRTUAL) ?\(\d{4}\)$/.test(norm(categoria))) {
       pgto = `CARTÃO ${categoria}`;
-      categoria = "ASSINATURAS";
+      categoria = "Assinaturas";
     }
     const d = norm(r[c.dest]);
     const banco = texto(r[c.banco]);

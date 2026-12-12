@@ -28,7 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { daArea, usePeriodo, type Area } from "@/components/app-shell";
 import { useConfig } from "@/lib/config";
-import { formatarBRL, formatarMes, formatarNumero, normalizarBanco } from "@/lib/format";
+import { formatarBRL, formatarMes, formatarNumero, normalizarBanco, tituloCaso } from "@/lib/format";
 import { baixarModelo, chaveMes, lerImportacao, norm, paraNumero, type Previa, type TipoImport } from "@/lib/importacao";
 import { useAtualizar, useExcluir, useImportar, useInserir, useLista, valorSaidaNoMes, type Saida } from "@/lib/dados";
 
@@ -339,7 +339,7 @@ function EdicaoLote({ tabela, s, campos }: { tabela: "entradas" | "saidas" | "en
       case "dia": { if (!t) return { ok: true, v: null }; const n = Number(t); return n >= 1 && n <= 31 ? { ok: true, v: n } : { ok: false, msg: "Dia entre 1 e 31." }; }
       case "mes": { const v = lerMes(t); return v === undefined ? { ok: false, msg: "Use o formato mm/aaaa (ex.: 03/2027)." } : { ok: true, v }; }
       case "ativo": return { ok: true, v: t !== "nao" };
-      case "maiusc": return { ok: true, v: t ? t.toUpperCase() : null };
+      case "maiusc": return { ok: true, v: t ? tituloCaso(t) : null };
       case "banco": return { ok: true, v: t ? normalizarBanco(t) : null };
       default: return { ok: true, v: t || null };
     }
@@ -435,7 +435,7 @@ function Saidas({ busca, area }: { busca: string; area: Area }) {
         const valor = paraNumero(f.valor);
         if (!f.descricao.trim()) return void toast.error("Preencha a descrição.");
         if (valor == null) return void toast.error("Preencha o valor (ex.: 1.234,56).");
-        inserir.mutate({ descricao: f.descricao.trim(), categoria: f.categoria.trim().toUpperCase() || null, pgto: f.pgto || null, banco: f.banco ? normalizarBanco(f.banco) : null, dia: Number(f.dia) || null, destino: (f.destino || null) as Saida["destino"], valor_fixo: valor, ri: f.ri || k1, rf: f.rf || null, origem: "manual" }, { onSuccess: () => { toast.success("Adicionado."); setF(vazio); }, onError: (e) => toast.error(`Não foi possível adicionar: ${e.message}`) });
+        inserir.mutate({ descricao: f.descricao.trim(), categoria: tituloCaso(f.categoria) || null, pgto: f.pgto || null, banco: f.banco ? normalizarBanco(f.banco) : null, dia: Number(f.dia) || null, destino: (f.destino || null) as Saida["destino"], valor_fixo: valor, ri: f.ri || k1, rf: f.rf || null, origem: "manual" }, { onSuccess: () => { toast.success("Adicionado."); setF(vazio); }, onError: (e) => toast.error(`Não foi possível adicionar: ${e.message}`) });
       }}>
         <F l="Descrição"><Input className="h-8 w-56" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></F>
         <F l="Categoria"><SelLista lista="cad_categorias" value={f.categoria} onChange={(v) => setF({ ...f, categoria: v ?? "" })} /></F>

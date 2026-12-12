@@ -1,3 +1,4 @@
+import { tituloCaso } from "./format";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { sugerirCategoriaLocal } from "./categorias-cartao";
 import { norm, paraNumero } from "./importacao";
@@ -358,7 +359,7 @@ export function resumoFaturaItens(
 }
 
 /** Categoria usada no “ajuste fatura” / projeção de gastos variáveis. */
-export const CATEGORIA_PROJECAO = "PROJEÇÃO";
+export const CATEGORIA_PROJECAO = "Projeção";
 
 export function ehAjusteProjecao(item: { tipo: string; categoria?: string | null; descricao?: string }) {
   if (item.tipo !== "ASSINATURA") return false;
@@ -442,7 +443,7 @@ function finalizarConsolidados(
     valores_mes[rf] = 0;
     out.push({
       descricao: `CARTÃO ${op.nome.trim().toUpperCase()} · ${destino === "PESSOAL" ? "Pessoal" : "Escritório"}`,
-      categoria: "CARTÃO",
+      categoria: "Cartão",
       pgto: `CARTÃO ${op.nome.trim().toUpperCase()}`.trim(),
       banco: null,
       dia: op.dia,
@@ -554,7 +555,7 @@ export function gerarSaidasFatura(
   for (const item of itens) {
     if (!item.incluir || !item.descricao.trim() || !(item.valor > 0)) continue;
     const base: TablesInsert<"saidas"> = {
-      descricao: item.descricao.trim(), categoria: item.categoria.trim().toUpperCase() || null,
+      descricao: item.descricao.trim(), categoria: tituloCaso(item.categoria) || null,
       pgto, banco: null, dia: op.dia, destino: item.destino, origem,
     };
     if (item.tipo === "ASSINATURA") {

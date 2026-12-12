@@ -9,13 +9,13 @@ export async function sugerirCategoriasIa(op: {
   const conhecidas = new Set(op.data.categoriasConhecidas.map((c) => c.toUpperCase()));
   return op.data.itens.map((i) => {
     const d = i.descricao.toUpperCase();
-    let categoria = "OUTROS";
-    if (/IFOOD|RESTAUR|PADARIA/.test(d)) categoria = "ALIMENTAÇÃO";
-    else if (/POSTO|SHELL|IPIRANGA/.test(d)) categoria = "COMBUSTÍVEL";
-    else if (/UBER|99 |AZUL|GOL /.test(d)) categoria = "TRANSPORTE";
-    else if (/NETFLIX|SPOTIFY|OPENAI|AMAZON MUSIC/.test(d)) categoria = "ASSINATURAS";
-    else if (/SEGURO|CHUBB|ALLIANZ/.test(d)) categoria = "SEGUROS";
-    const nova = !conhecidas.has(categoria);
+    let categoria = "Outros";
+    if (/IFOOD|RESTAUR|PADARIA/.test(d)) categoria = "Alimentação";
+    else if (/POSTO|SHELL|IPIRANGA/.test(d)) categoria = "Combustível";
+    else if (/UBER|99 |AZUL|GOL /.test(d)) categoria = "Transporte";
+    else if (/NETFLIX|SPOTIFY|OPENAI|AMAZON MUSIC/.test(d)) categoria = "Assinaturas";
+    else if (/SEGURO|CHUBB|ALLIANZ/.test(d)) categoria = "Seguros";
+    const nova = !conhecidas.has(categoria.toUpperCase());
     return { id: i.id, categoria, nova };
   });
 }

@@ -78,6 +78,13 @@
       "when": 1794832554003,
       "tag": "0010_permitir_origem_fatura_cartao",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797079697780,
+      "tag": "0011_padroniza_listas_titulo",
+      "breakpoints": true
     }
   ]
 }
