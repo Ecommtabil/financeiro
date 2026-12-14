@@ -605,9 +605,9 @@ export const TIPOS: Def[] = [
   },
   {
     id: "provisoes", titulo: "Provisões e serviços variáveis", aba: "PROVISOES", chaves: ["PROCESSO", "VALOR"], contagem: "provisões",
-    colunas: [["TIPO", "OUTRA, PERICIAL ou SOCIETARIO (obrigatório; o imposto de renda tem planilha própria)"], ["DESCRICAO", "Descrição da provisão, cliente ou empresa (obrigatório)"], ["PROCESSO", "Tipo de processo dos atos societários: Abertura, Alteração Contratual, Baixa…"], ["MES", "Mês do serviço ou primeiro mês da provisão (mm/aaaa)"], ["FIM", "Último mês, só para OUTRA (vazio = sem fim)"], ["VALOR", "Valor do serviço, ou valor por mês da provisão (obrigatório)"], ["VALOR TERCEIRISTA", "Valor pago ao terceirista (PERICIAL e SOCIETARIO)"], ["COMISSIONADO", "Nome do terceirista ou comissionado"]],
+    colunas: [["TIPO", "OUTRA, PERICIAL ou SOCIETARIO (obrigatório; o imposto de renda tem planilha própria)"], ["DESCRICAO", "Descrição da provisão, cliente ou empresa (obrigatório)"], ["PROCESSO", "Tipo de processo dos atos societários: Abertura, Alteração Contratual, Baixa…"], ["MES", "Mês do serviço ou primeiro mês da provisão (mm/aaaa)"], ["FIM", "Último mês, só para OUTRA (vazio = sem fim)"], ["VALOR", "Valor do serviço, ou valor por mês da provisão (em OUTRA: positivo = entrada, negativo = saída)"], ["VALOR TERCEIRISTA", "Valor pago ao terceirista (PERICIAL e SOCIETARIO)"], ["COMISSIONADO", "Nome do terceirista ou comissionado"]],
     exportar: (c) => [["TIPO", "DESCRICAO", "PROCESSO", "MES", "FIM", "VALOR", "VALOR TERCEIRISTA", "COMISSIONADO"],
-      ...c.provisoes.filter((p) => TIPOS_PROV.includes(p.tipo)).map((p) => [p.tipo === "outra" ? "OUTRA" : p.tipo.toUpperCase(), p.descricao, p.processo ?? "", mmaaaa(p.inicio), p.tipo === "outra" ? mmaaaa(p.fim) : "", Number(p.valor), Number(p.valor_terceiro) || "", p.comissionado ?? ""])],
+      ...c.provisoes.filter((p) => TIPOS_PROV.includes(p.tipo)).map((p) => [p.tipo === "outra" ? "OUTRA" : p.tipo.toUpperCase(), p.descricao, p.tipo === "outra" ? "" : p.processo ?? "", mmaaaa(p.inicio), p.tipo === "outra" ? mmaaaa(p.fim) : "", Number(p.valor), Number(p.valor_terceiro) || "", p.comissionado ?? ""])],
     ler: (rows, c) => {
       const h = acharCabecalho(rows, ["PROCESSO", "VALOR"]);
       const cab = (rows[h] ?? []).map(norm);
@@ -620,7 +620,9 @@ export const TIPOS: Def[] = [
         if (!tipo) { avisos.push(`"${descricao}": TIPO não reconhecido (use OUTRA, PERICIAL ou SOCIETARIO).`); continue; }
         const inicio = mesDe(r[ci.mes], c.h.y0);
         if (tipo !== "outra" && !inicio) { avisos.push(`"${descricao}": informe o MÊS (mm/aaaa).`); continue; }
-        itens.push({ tipo, descricao, processo: txt(r, ci.proc) || null, inicio, fim: tipo === "outra" ? (ci.fim >= 0 ? mesDe(r[ci.fim], c.h.y0) : null) : inicio, valor: num(r, ci.valor) ?? 0, valor_terceiro: num(r, ci.terc) ?? 0, comissionado: txt(r, ci.com) || null, percentual: num(r, ci.pct), origem: "import" });
+        const valor = num(r, ci.valor) ?? 0;
+        const processo = tipo === "outra" ? (valor > 0 ? "positiva" : "negativa") : txt(r, ci.proc) || null;
+        itens.push({ tipo, descricao, processo, inicio, fim: tipo === "outra" ? (ci.fim >= 0 ? mesDe(r[ci.fim], c.h.y0) : null) : inicio, valor, valor_terceiro: num(r, ci.terc) ?? 0, comissionado: txt(r, ci.com) || null, percentual: num(r, ci.pct), origem: "import" });
       }
       return {
         resumo: `${itens.length} provisões e serviços · ${formatarBRL(itens.reduce((s, i) => s + Number(i.valor ?? 0), 0))}`, avisos,

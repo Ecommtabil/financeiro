@@ -15,7 +15,7 @@ import { paraNumero } from "@/lib/importacao";
 import { formatarBRL, formatarMes, formatarNumero } from "@/lib/format";
 import { ABAS_PROVISOES, abaProvisao } from "@/lib/navegacao";
 import {
-  ALIQUOTAS, custoServico, ehColaborador, lancamentosDRE, linhasProvisao, liquidoServico, mesmoNome, percentualIrpf, regraColaborador,
+  ALIQUOTAS, custoServico, ehColaborador, lancamentosDRE, linhasProvisao, liquidoServico, mesmoNome, outraEhPositiva, percentualIrpf, regraColaborador,
   type LinhaProvisao, type Provisao, type TipoServico,
 } from "@/lib/provisoes";
 import { useExcluirProvisao, useIncluirNoDRE, useProvisoes, useRetirarDoDRE, useSalvarProvisoes, type NovaProvisao } from "@/lib/provisoes-dados";
@@ -101,10 +101,10 @@ function Provisoes() {
 }
 
 /* ---------------- campos ---------------- */
-function Num({ rotulo, valor, onSalvar, placeholder, disabled }: { rotulo: string; valor: number | null; onSalvar: (n: number | null) => void; placeholder?: string; disabled?: boolean }) {
+function Num({ rotulo, valor, onSalvar, placeholder, disabled, className = "" }: { rotulo: string; valor: number | null; onSalvar: (n: number | null) => void; placeholder?: string; disabled?: boolean; className?: string }) {
   const [t, setT] = useState<string | null>(null);
   return (
-    <Input aria-label={rotulo} inputMode="decimal" disabled={disabled} placeholder={placeholder} className="num h-8 w-28 text-right"
+    <Input aria-label={rotulo} inputMode="decimal" disabled={disabled} placeholder={placeholder} className={`num h-8 w-28 text-right ${className}`}
       value={t ?? (valor == null ? "" : formatarNumero(valor))} onChange={(e) => setT(e.target.value)}
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
       onBlur={() => {
@@ -141,12 +141,14 @@ function Resumo({ linhas, cols, status }: { linhas: LinhaProvisao[]; cols: Colun
   const tot = (ls: LinhaProvisao[]) => cols.map((c) => ls.reduce((t, l) => t + soma(l, c), 0));
   const pes = linhas.filter((l) => l.grupo === "pessoal");
   const porTipo = ["Férias + 1/3", "13º Salário", "Multa FGTS 40%"].map((r) => ({ nome: r, v: tot(pes.filter((l) => l.nome.startsWith(r))) }));
-  const outras = linhas.filter((l) => l.grupo === "outras"), rec = linhas.filter((l) => l.lado === "E"), custos = linhas.filter((l) => l.grupo === "servicos" && l.lado === "S");
-  const desp = tot(linhas.filter((l) => l.lado === "S")), receita = tot(rec);
+  const outras = linhas.filter((l) => l.grupo === "outras"), recServ = linhas.filter((l) => l.grupo === "servicos" && l.lado === "E"), custos = linhas.filter((l) => l.grupo === "servicos" && l.lado === "S");
+  const desp = tot(linhas.filter((l) => l.lado === "S")), receita = tot(linhas.filter((l) => l.lado === "E")), recServTot = tot(recServ);
+  const sinalOutra = (l: LinhaProvisao) => (l.lado === "E" ? 1 : -1);
+  const totalOutras = cols.map((c) => outras.reduce((t, l) => t + soma(l, c) * sinalOutra(l), 0));
   const secoes: { titulo: string; itens: { nome: string; v: number[] }[]; total?: { nome: string; v: number[] } }[] = [
     { titulo: "Provisões de pessoal", itens: porTipo, total: { nome: "Total de pessoal", v: tot(pes) } },
-    { titulo: "Outras provisões", itens: outras.map((l) => ({ nome: l.nome, v: tot([l]) })), total: { nome: "Total de outras provisões", v: tot(outras) } },
-    { titulo: "Serviços variáveis", itens: [...rec.map((l) => ({ nome: `Receita · ${l.nome}`, v: tot([l]) })), ...custos.map((l) => ({ nome: l.nome, v: tot([l]).map((x) => -x) }))], total: { nome: "Líquido do escritório", v: receita.map((x, i) => x - (tot(custos)[i] ?? 0)) } },
+    { titulo: "Outras provisões", itens: outras.map((l) => ({ nome: l.nome, v: tot([l]).map((x) => x * sinalOutra(l)) })), total: { nome: "Total de outras provisões", v: totalOutras } },
+    { titulo: "Serviços variáveis", itens: [...recServ.map((l) => ({ nome: `Receita · ${l.nome}`, v: tot([l]) })), ...custos.map((l) => ({ nome: l.nome, v: tot([l]).map((x) => -x) }))], total: { nome: "Líquido do escritório", v: recServTot.map((x, i) => x - (tot(custos)[i] ?? 0)) } },
   ];
   const Linha = ({ nome, v, forte }: { nome: string; v: number[]; forte?: boolean }) => (
     <tr className={`border-t ${forte ? "bg-primary/5 font-semibold" : ""}`}>
@@ -174,7 +176,7 @@ function Resumo({ linhas, cols, status }: { linhas: LinhaProvisao[]; cols: Colun
         </tbody>
         <tfoot>
           <tr className="border-t-2 border-primary/40 font-semibold"><td className="sticky left-0 bg-card px-3 py-2">Despesas provisionadas</td>{desp.map((x, i) => <td key={i} className="num px-3 py-2 text-right">{formatarNumero(x)}</td>)}<td className="num px-3 py-2 text-right">{formatarNumero(desp.reduce((a, b) => a + b, 0))}</td></tr>
-          <tr className="border-t font-semibold"><td className="sticky left-0 bg-card px-3 py-2">Receita de serviços variáveis</td>{receita.map((x, i) => <td key={i} className="num px-3 py-2 text-right">{formatarNumero(x)}</td>)}<td className="num px-3 py-2 text-right">{formatarNumero(receita.reduce((a, b) => a + b, 0))}</td></tr>
+          <tr className="border-t font-semibold"><td className="sticky left-0 bg-card px-3 py-2">Receitas provisionadas</td>{receita.map((x, i) => <td key={i} className="num px-3 py-2 text-right">{formatarNumero(x)}</td>)}<td className="num px-3 py-2 text-right">{formatarNumero(receita.reduce((a, b) => a + b, 0))}</td></tr>
           <tr className="border-t bg-primary/5 font-semibold text-primary"><td className="sticky left-0 bg-card px-3 py-2">Efeito no resultado</td>{receita.map((x, i) => <td key={i} className="num px-3 py-2 text-right">{formatarNumero(x - (desp[i] ?? 0))}</td>)}<td className="num px-3 py-2 text-right">{formatarNumero(receita.reduce((a, b) => a + b, 0) - desp.reduce((a, b) => a + b, 0))}</td></tr>
         </tfoot>
       </Tabela>
@@ -248,27 +250,56 @@ function Pessoal({ saidas, provs, salvar, custo, rotMes }: { saidas: Saida[]; pr
 }
 
 /* ---------------- outras provisões ---------------- */
+function ValorOutra({ rotulo, valor, positiva, onSalvar }: { rotulo: string; valor: number; positiva: boolean; onSalvar: (valor: number, positiva: boolean) => void }) {
+  const [t, setT] = useState<string | null>(null);
+  const abs = Math.abs(valor);
+  return (
+    <Input aria-label={rotulo} inputMode="decimal" className={`num h-8 w-28 text-right ${positiva ? "text-positive" : "text-negative"}`}
+      value={t ?? formatarNumero(abs)} onChange={(e) => setT(e.target.value)}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+      onBlur={() => {
+        if (t == null) return;
+        const bruto = t.trim(), n = bruto === "" ? 0 : paraNumero(bruto);
+        setT(null);
+        if (bruto !== "" && n == null) return void toast.error("Informe um número, por exemplo 1.234,56 ou -500,00.");
+        const pos = bruto.startsWith("-") ? false : bruto.startsWith("+") ? true : positiva;
+        const final = (n ?? 0) === 0 ? 0 : (pos ? 1 : -1) * Math.abs(n ?? 0);
+        if (final !== valor || pos !== positiva) onSalvar(final, pos);
+      }} />
+  );
+}
+
 function Outras({ provs, meses, salvar, excluir }: { provs: Provisao[]; meses: Mes[]; salvar: Salvar; excluir: (id: string) => void }) {
   const itens = provs.filter((p) => p.tipo === "outra");
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">Provisões livres, com valor por mês e vigência (por exemplo rescisões, contingências, bônus).</p>
-        <Button size="sm" onClick={() => salvar([{ tipo: "outra" }])}><Plus className="size-4" />Adicionar provisão</Button>
+        <p className="text-sm text-muted-foreground">Provisões livres, positivas (entrada) ou negativas (saída), com valor por mês e vigência.</p>
+        <Button size="sm" onClick={() => salvar([{ tipo: "outra", processo: "negativa" }])}><Plus className="size-4" />Adicionar provisão</Button>
       </div>
       <Tabela>
-        <Cab><th className={thE}>Descrição</th><th className={th}>Valor por mês</th><th className={thE}>Início</th><th className={thE}>Fim</th><th /></Cab>
+        <Cab><th className={thE}>Descrição</th><th className={thE}>Tipo</th><th className={th}>Valor por mês</th><th className={thE}>Início</th><th className={thE}>Fim</th><th /></Cab>
         <tbody>
-          {itens.length === 0 ? <tr><td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">Nenhuma outra provisão cadastrada.</td></tr> : null}
-          {itens.map((p, i) => (
-            <tr key={p.id} className="border-t">
-              <td className={td}><Txt rotulo={`Descrição da provisão ${i + 1}`} valor={p.descricao} placeholder="Descrição" largura="w-72" onSalvar={(v) => salvar([{ id: p.id, tipo: p.tipo, descricao: v }])} /></td>
-              <td className={`${td} text-right`}><Num rotulo={`Valor por mês da provisão ${i + 1}`} valor={Number(p.valor)} onSalvar={(n) => salvar([{ id: p.id, tipo: p.tipo, valor: n ?? 0 }])} /></td>
-              <td className={td}><SelMes rotulo={`Início da provisão ${i + 1}`} valor={p.inicio} meses={meses} vazio="Desde o início" onSalvar={(k) => salvar([{ id: p.id, tipo: p.tipo, inicio: k }])} /></td>
-              <td className={td}><SelMes rotulo={`Fim da provisão ${i + 1}`} valor={p.fim} meses={meses} vazio="Sem fim" onSalvar={(k) => salvar([{ id: p.id, tipo: p.tipo, fim: k }])} /></td>
-              <td className={`${td} text-right`}><BotaoExcluir onConfirmar={() => excluir(p.id)} /></td>
-            </tr>
-          ))}
+          {itens.length === 0 ? <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">Nenhuma outra provisão cadastrada.</td></tr> : null}
+          {itens.map((p, i) => {
+            const pos = outraEhPositiva(p), val = Number(p.valor);
+            const trocar = (novaPos: boolean) => salvar([{ id: p.id, tipo: p.tipo, processo: novaPos ? "positiva" : "negativa", valor: val === 0 ? 0 : (novaPos ? 1 : -1) * Math.abs(val) }]);
+            return (
+              <tr key={p.id} className="border-t">
+                <td className={td}><Txt rotulo={`Descrição da provisão ${i + 1}`} valor={p.descricao} placeholder="Descrição" largura="w-72" onSalvar={(v) => salvar([{ id: p.id, tipo: p.tipo, descricao: v }])} /></td>
+                <td className={td}>
+                  <div role="group" aria-label={`Tipo da provisão ${i + 1}`} className="inline-flex rounded-md border bg-muted/40 p-0.5 text-xs">
+                    <button type="button" aria-pressed={pos} onClick={() => !pos && trocar(true)} className={`whitespace-nowrap rounded px-2 py-1 font-medium transition ${pos ? "bg-positive/15 text-positive" : "text-muted-foreground hover:text-foreground"}`}>+ Positiva</button>
+                    <button type="button" aria-pressed={!pos} onClick={() => pos && trocar(false)} className={`whitespace-nowrap rounded px-2 py-1 font-medium transition ${!pos ? "bg-negative/15 text-negative" : "text-muted-foreground hover:text-foreground"}`}>− Negativa</button>
+                  </div>
+                </td>
+                <td className={`${td} text-right`}><ValorOutra rotulo={`Valor por mês da provisão ${i + 1}`} valor={val} positiva={pos} onSalvar={(v, novaPos) => salvar([{ id: p.id, tipo: p.tipo, valor: v, processo: novaPos ? "positiva" : "negativa" }])} /></td>
+                <td className={td}><SelMes rotulo={`Início da provisão ${i + 1}`} valor={p.inicio} meses={meses} vazio="Desde o início" onSalvar={(k) => salvar([{ id: p.id, tipo: p.tipo, inicio: k }])} /></td>
+                <td className={td}><SelMes rotulo={`Fim da provisão ${i + 1}`} valor={p.fim} meses={meses} vazio="Sem fim" onSalvar={(k) => salvar([{ id: p.id, tipo: p.tipo, fim: k }])} /></td>
+                <td className={`${td} text-right`}><BotaoExcluir onConfirmar={() => excluir(p.id)} /></td>
+              </tr>
+            );
+          })}
         </tbody>
       </Tabela>
     </div>

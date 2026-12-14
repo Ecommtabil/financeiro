@@ -3,7 +3,7 @@ import { calcularHorizonte } from "./horizonte";
 import { totaisDoMes } from "./calc";
 import type { Config } from "./config";
 import type { Entrada, Saida } from "./dados";
-import { CAT_PESSOAL, lancamentosDRE, linhasProvisao, liquidoServico, type Provisao } from "./provisoes";
+import { CAT_OUTRAS, CAT_PESSOAL, lancamentosDRE, linhasProvisao, liquidoServico, type Provisao } from "./provisoes";
 
 const h = calcularHorizonte("2026-09-30", 6, true);
 const cfg = { reajuste_mes: 1, indice_padrao_entradas: 0, indice_padrao_saidas: 0, regras_item: {}, regras_categoria: {}, premissas: {}, dre_map: {} } as Config;
@@ -30,10 +30,25 @@ describe("provisões", () => {
     expect(valor(ls, "13º Salário · Arthur")).toBeUndefined();
     expect(valor(ls, "13º Salário · Leo")).toBeCloseTo(2000 / 12);
   });
-  it("inclui outras provisões dentro da vigência", () => {
-    const ls = linhasProvisao([prov({ descricao: "Rescisões", valor: 250, inicio: "2027-02", fim: "2027-04" })], [], cfg, h);
-    expect(valor(ls, "Rescisões")).toBe(250);
-    expect(valor(ls, "Rescisões", "2027-05")).toBeUndefined();
+  it("trata outras provisões positivas como entrada e negativas como saída dentro da vigência", () => {
+    const ls = linhasProvisao([
+      prov({ descricao: "Rescisões", valor: -250, inicio: "2027-02", fim: "2027-04" }),
+      prov({ descricao: "Reembolso", valor: 600, inicio: "2027-02", fim: "2027-04" }),
+    ], [], cfg, h);
+    const neg = ls.find((l) => l.nome === "Rescisões");
+    const pos = ls.find((l) => l.nome === "Reembolso");
+    expect(neg?.lado).toBe("S");
+    expect(neg?.valores[K]).toBe(250);
+    expect(neg?.valores["2027-05"]).toBeUndefined();
+    expect(pos?.lado).toBe("E");
+    expect(pos?.valores[K]).toBe(600);
+    const l = lancamentosDRE(ls, cfg, h, { saidas: [], entradas: [] });
+    const novasS = l.saidas.map((s, i) => ({ ...s.v, id: `s${i}` }) as unknown as Saida);
+    const novasE = l.entradas.map((e, i) => ({ ...e.v, id: `e${i}` }) as unknown as Entrada);
+    const tot = totaisDoMes({ ano: 2027, mes: 3 }, { entradas: novasE, saidas: novasS, pessoais: [] }, cfg, h);
+    expect(tot.porCarteira[CAT_OUTRAS]).toBe(600);
+    expect(tot.porCatEscritorio[CAT_OUTRAS]).toBe(250);
+    expect(tot.L).toBe(350);
   });
   it("calcula comissão do IRPF e líquido dos atos societários", () => {
     const equipe = prov({ tipo: "equipe", descricao: "Elaine", percentual: 30 });

@@ -30,6 +30,15 @@ export function useSalvarProvisoes() {
   const qc = useQueryClient();
   return useMutation({
     // Com id grava só os campos enviados, para duas edições seguidas da mesma linha não se desfazerem.
+    onMutate: (linhas: NovaProvisao[]) => {
+      void qc.cancelQueries({ queryKey: ["provisoes"] });
+      const prev = qc.getQueryData<Provisao[]>(["provisoes"]);
+      if (prev && linhas.some((l) => l.id)) {
+        const patches = new Map(linhas.filter((l) => l.id).map((l) => [l.id!, l]));
+        qc.setQueryData<Provisao[]>(["provisoes"], prev.map((p) => (patches.has(p.id) ? { ...p, ...patches.get(p.id) } : p)));
+      }
+      return { prev };
+    },
     mutationFn: async (linhas: NovaProvisao[]) => {
       const novas = linhas.filter((l) => !l.id).map(completa);
       if (novas.length) { const { error } = await supabase.from("provisoes").insert(novas); if (error) throw error; }
@@ -41,7 +50,8 @@ export function useSalvarProvisoes() {
       }
       for (const g of grupos.values()) { const { error } = await supabase.from("provisoes").update(g.patch).in("id", g.ids); if (error) throw error; }
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["provisoes"] }),
+    onError: (_e, _v, ctx) => { if (ctx?.prev) qc.setQueryData(["provisoes"], ctx.prev); },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["provisoes"] }),
   });
 }
 

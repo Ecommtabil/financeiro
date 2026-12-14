@@ -41,6 +41,9 @@ export function percentualIrpf(p: Provisao, provs: Provisao[]): number {
 export const custoServico = (p: Provisao, provs: Provisao[]) =>
   p.tipo === "irpf" ? (Number(p.valor) * percentualIrpf(p, provs)) / 100 : Number(p.valor_terceiro);
 export const liquidoServico = (p: Provisao, provs: Provisao[]) => Number(p.valor) - custoServico(p, provs);
+/** Em "outra" provisão: valor > 0 = entrada (positiva); valor < 0 = saída (negativa). */
+export const outraEhPositiva = (p: Pick<Provisao, "valor" | "processo">) =>
+  Number(p.valor) > 0 || (Number(p.valor) === 0 && p.processo === "positiva");
 
 export type LinhaProvisao = { chave: string; lado: "E" | "S"; grupo: "pessoal" | "outras" | "servicos"; nome: string; categoria: string; valores: Record<string, number> };
 
@@ -66,7 +69,10 @@ export function linhasProvisao(provs: Provisao[], saidas: Saida[], cfg: Config, 
   }
   for (const p of provs) {
     if (p.tipo === "outra") {
-      for (const k of ops) if ((!p.inicio || k >= p.inicio) && (!p.fim || k <= p.fim)) soma("S", "outras", p.descricao || "Outra provisão", CAT_OUTRAS, k, Number(p.valor));
+      const v = Number(p.valor);
+      if (!v) continue;
+      const lado = v > 0 ? "E" : "S";
+      for (const k of ops) if ((!p.inicio || k >= p.inicio) && (!p.fim || k <= p.fim)) soma(lado, "outras", p.descricao || "Outra provisão", CAT_OUTRAS, k, Math.abs(v));
     } else if (p.tipo === "pericial" || p.tipo === "societario" || p.tipo === "irpf") {
       const k = p.inicio ?? "";
       if (!ops.has(k)) continue;
