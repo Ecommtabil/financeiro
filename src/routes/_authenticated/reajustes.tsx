@@ -50,7 +50,7 @@ function Reajustes() {
   const { data: cfg } = useConfig();
   const salvar = useSalvarConfig();
   const entradasQuery = useLista("entradas");
-  const entradas = entradasQuery.data ?? [];
+  const entradas = (entradasQuery.data ?? []).filter((e) => e.origem !== "provisao");
   const pessoaisQuery = useLista("entradas_pessoais");
   const pessoais = pessoaisQuery.data ?? [];
   const [areaF, setAreaF] = useState("TODAS");

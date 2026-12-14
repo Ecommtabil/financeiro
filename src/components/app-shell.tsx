@@ -1,12 +1,12 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient, useIsMutating } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { BarChart3, Building2, CalendarRange, Check, ChevronDown, ClipboardList, CreditCard, FileSpreadsheet, House, LineChart, LogOut, Loader2, Menu, Percent } from "lucide-react";
+import { BarChart3, Building2, CalendarRange, Check, ChevronDown, ClipboardList, CreditCard, FileSpreadsheet, House, LineChart, LogOut, Loader2, Menu, Percent, PiggyBank } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ABAS_CADASTRO, abaCadastro } from "@/lib/navegacao";
+import { ABAS_CADASTRO, ABAS_PROVISOES, abaCadastro, abaProvisao } from "@/lib/navegacao";
 import { supabase } from "@/integrations/supabase/client";
 import { useConfig } from "@/lib/config";
 import { calcularHorizonte, faixaCurta, isoParaBR, type AnoHorizonte, type Horizonte, type MesRef } from "@/lib/horizonte";
@@ -31,6 +31,7 @@ const MODULOS = [
   { id: "cadastro", to: "/cadastro", label: "Cadastro", icon: ClipboardList },
   { id: "cartoes", to: "/cartoes", label: "Cartões", icon: CreditCard },
   { id: "reajustes", to: "/reajustes", label: "Reajustes", icon: Percent },
+  { id: "provisoes", to: "/provisoes", label: "Provisões", icon: PiggyBank },
   { id: "projecao", to: "/projecao", label: "Projeção", icon: LineChart },
   { id: "analise", to: "/", label: "Análise", icon: BarChart3 },
 ] as const;
@@ -74,6 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const buscaAtual = useRouterState({ select: (s) => s.location.search });
   const cadastroAtual = abaCadastro("aba" in buscaAtual ? buscaAtual.aba : undefined);
+  const provisaoAtual = abaProvisao("aba" in buscaAtual ? buscaAtual.aba : undefined);
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -96,6 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const modulo = emCadastro || pathname.startsWith("/listas") ? "cadastro"
     : pathname.startsWith("/cartoes") ? "cartoes"
     : pathname.startsWith("/reajustes") ? "reajustes"
+    : pathname.startsWith("/provisoes") ? "provisoes"
     : pathname.startsWith("/projecao") ? "projecao"
     : abaAtual ? "analise" : "outro";
   useEffect(() => {
@@ -156,7 +159,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Button key="listas" asChild variant="ghost" className={estiloLink(pathname.startsWith("/listas"))}>
                   <Link to="/listas" aria-current={pathname.startsWith("/listas") ? "page" : undefined} onClick={fecharMenu}>Listas de seleção</Link>
                 </Button>,
-              ) : m.id === "analise" ? abasVisiveis.map((aba) => (
+              ) : m.id === "provisoes" ? ABAS_PROVISOES.map((aba) => {
+                const ativo = modulo === "provisoes" && provisaoAtual === aba.id;
+                return (
+                  <Button key={aba.id} asChild variant="ghost" className={estiloLink(ativo)}>
+                    <Link to="/provisoes" search={{ aba: aba.id }} aria-current={ativo ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
+                  </Button>
+                );
+              }) : m.id === "analise" ? abasVisiveis.map((aba) => (
                 <Button key={aba.to} asChild variant="ghost" className={estiloLink(pathname === aba.to)}>
                   <Link to={aba.to} aria-current={pathname === aba.to ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
                 </Button>

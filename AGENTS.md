@@ -24,10 +24,10 @@
 - Área Escritório | Pessoal escolhida no topo vem só de `useArea()`/`daArea()` em `app-shell.tsx` (destino vazio = Escritório), para todas as abas filtrarem igual.
 - Configuração do usuário (tabela `config`, 1 linha por usuário) é lida/salva por `useConfig`/`useSalvarConfig` em `src/lib/config.ts`.
 - Todo valor do mês, reajuste e total (E, SE, SP, EP, L, R) vem de `src/lib/calc.ts`, para as telas nunca divergirem nos números.
-- Baixas (tabela `baixas`, 1 por conta+mês) e saldos (tabela `saldos`, 1 por banco) moram em `src/lib/situacao.ts`; saldo atual, situação da conta e caixa projetado vêm só de `src/lib/calc.ts` (`saldosAtuais`, `situacaoConta`, `caixaProjetado`), para Situação, Panorama e Balanço baterem.
+- Baixas e saldos moram em `src/lib/situacao.ts`; saldo atual, situação da conta e caixa projetado vêm só de `src/lib/calc.ts`, para Situação e Balanço baterem.
 - Sugestão de linha da DRE por IA roda só no servidor (`src/lib/dre-ia.functions.ts` + `dre-ia.server.ts`, login obrigatório), para a chave da IA nunca ir ao navegador.
-- Investimentos, bens e dívidas (tabelas `investimentos`, `bens`, `dividas`) são lidos/gravados/importados por `src/lib/patrimonio.ts`; evolução do investimento e saldo devedor vêm só de `src/lib/calc.ts` (`evolucaoInvestimento`, `evolucaoDivida`), para Investimentos e Balanço baterem.
-- Toda importação/exportação por planilha (10 tipos, modelo preenchido, backup completo) mora em `src/lib/importador.ts` e na tela `/importar?tipo=…`; os botões das abas só apontam para lá, para o que o modelo exporta voltar igual pela importação.
+- Investimentos, bens e dívidas são lidos/gravados por `src/lib/patrimonio.ts`; evolução e saldo devedor vêm só de `src/lib/calc.ts`, para Investimentos e Balanço baterem.
+- Toda importação/exportação por planilha (modelo preenchido, backup completo) mora em `src/lib/importador.ts` e na tela `/importar?tipo=…`; as abas só apontam para lá.
 - Every color, radius, shadow and chart axis/grid value comes from the semantic tokens in `src/styles.css` (state text via `--*-strong`, navigation bar via `--sidebar*`); components never hard-code colors, so a palette change stays in one file.
 - Carteira pessoal (tabela carteira, aba /carteira só na área Pessoal, importável tipo "carteira") é lida/gravada por useListaPat em src/lib/patrimonio.ts.
 - Valores do mês partem de meses-base = meses projetados do ano da base zero (`horizonte.mesesBase`/`fimBase`; entradas e pessoais em `valores_base`, saídas em `valores_mes`); `fator` em `src/lib/calc.ts` só conta reajustes depois de `fimBase` (dezembro do ano da base), para toda tela aplicar a mesma regra.
@@ -41,3 +41,4 @@
 - Build Reajustes rows in `src/lib/reajustes-entradas.ts` from the shared calculation, so edits and totals match.
 - Commissions are office saídas in category Comissões, selected only by `src/lib/comissoes.ts`, so Cadastro › Comissões, `/comissoes` and the DRE match with no second table.
 - Keep select-list definitions, casing and rename helpers in `src/lib/listas.ts` (screen `/listas`); DB triggers apply the same casing.
+- Provisions are computed in `src/lib/provisoes.ts` and reach the DRE only as office saídas/entradas with origem `provisao` (hidden in Cadastro and Reajustes), so every statement uses the shared calculation.

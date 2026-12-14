@@ -57,3 +57,6 @@
 - [x] Tabela de comissões da primeira versão marcada como não utilizada (vazia; exclusão bloqueada pelas permissões).
 
 - [x] Cadastro próprio de Comissões no menu Cadastro, ligado automaticamente à DRE e aos demais demonstrativos.
+
+- [x] Menu Provisões: pessoal (férias + 1/3, 13º, multa FGTS), outras provisões, serviços variáveis e botão para incluir na DRE.
+- [x] Ajustar o cadastro e a importação de IRPF ao modelo em Excel enviado pelo usuário.

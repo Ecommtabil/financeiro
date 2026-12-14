@@ -412,7 +412,7 @@ function Saidas({ busca, area, comissoes = false }: { busca: string; area: Area;
   const nome = comissoes ? "comissões" : `saídas ${rotulo}`;
   const vazio = { descricao: "", categoria: "", pgto: "", banco: "", dia: "", destino: area as string, valor: "", ri: k1, rf: "" };
   const [f, setF] = useState(vazio);
-  const noArea = useMemo(() => data.filter((s) => (comissoes ? ehComissao(s) : daArea(s.destino, area) && !ehComissao(s))), [data, area, comissoes]);
+  const noArea = useMemo(() => data.filter((s) => s.origem !== "provisao" && (comissoes ? ehComissao(s) : daArea(s.destino, area) && !ehComissao(s))), [data, area, comissoes]);
   const qtdComissoes = useMemo(() => data.filter(ehComissao).length, [data]);
   const categorias = useMemo(() => opcoesDe(noArea, (s) => s.categoria), [noArea]);
   const listaBase = noArea.filter((s) => (!semDestino || !s.destino) && (!cat || chaveFiltro(s.categoria) === cat) && contem(busca, s.descricao, s.categoria, s.banco, s.pgto));
@@ -528,7 +528,9 @@ function SelDestino({ value, onChange }: { value: string; onChange: (v: string) 
 
 /* ---------------- Entradas ---------------- */
 function Entradas({ busca }: { busca: string }) {
-  const { data = [] } = useLista("entradas");
+  const { data: todas = [] } = useLista("entradas");
+  // Lançamentos gerados pelas provisões são mantidos na tela Provisões.
+  const data = useMemo(() => todas.filter((e) => e.origem !== "provisao"), [todas]);
   const atualizar = useAtualizar("entradas");
   const excluir = useExcluir("entradas");
   const inserir = useInserir("entradas");

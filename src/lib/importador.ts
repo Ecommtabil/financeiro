@@ -5,7 +5,8 @@ import type { Json, Tables, TablesInsert } from "@/integrations/supabase/types";
 import type { Config } from "./config";
 import type { Entrada, EntradaPessoal, Saida } from "./dados";
 import { calcularHorizonte, type Horizonte } from "./horizonte";
-import { formatarBRL, normalizarBanco } from "./format";
+import { formatarBRL, normalizarBanco, tituloCaso } from "./format";
+import { custoServico } from "./provisoes";
 import { acharCabecalho, chaveMes, lerMes, lerPlanilha, norm, paraNumero } from "./importacao";
 import {
   CHAVE_CAT_PESSOAL, GRUPOS_DRE, chaveCatDRE, chaveCatEntrada, chaveCatSaida, destinoSaida, fator, grupoDRE, grupoPadraoDRE,
@@ -13,12 +14,12 @@ import {
   type Baixa, type Bem, type Divida, type GrupoDRE, type Investimento, type Regra, type Saldo,
 } from "./calc";
 
-export type TipoImp = "entradas" | "saidas" | "pessoais" | "saldos" | "baixas" | "reajustes" | "dre" | "investimentos" | "bens" | "dividas" | "carteira";
+export type TipoImp = "entradas" | "saidas" | "pessoais" | "saldos" | "baixas" | "reajustes" | "dre" | "investimentos" | "bens" | "dividas" | "carteira" | "provisoes" | "irpf";
 
 export type Ctx = {
   cfg: Config; h: Horizonte;
   entradas: Entrada[]; saidas: Saida[]; pessoais: EntradaPessoal[];
-  saldos: Saldo[]; baixas: Baixa[]; investimentos: Investimento[]; bens: Bem[]; dividas: Divida[]; carteira: Tables<"carteira">[];
+  saldos: Saldo[]; baixas: Baixa[]; investimentos: Investimento[]; bens: Bem[]; dividas: Divida[]; carteira: Tables<"carteira">[]; provisoes: Tables<"provisoes">[];
 };
 
 export type Previa = {
@@ -271,6 +272,8 @@ function lerReajustes(rows: unknown[][], c: Ctx, somenteEntradas: boolean): Prev
     aplicar: async () => { await salvarConfig({ ...padrao, regras_categoria: rc as NonNullable<Json>, regras_item: ri as NonNullable<Json> }); return `${n} reajustes`; },
   };
 }
+
+const TIPOS_PROV = ["outra", "pericial", "societario"];
 
 // ---------- definições ----------
 export const TIPOS: Def[] = [
@@ -600,6 +603,70 @@ export const TIPOS: Def[] = [
       };
     },
   },
+  {
+    id: "provisoes", titulo: "Provisões e serviços variáveis", aba: "PROVISOES", chaves: ["PROCESSO", "VALOR"], contagem: "provisões",
+    colunas: [["TIPO", "OUTRA, PERICIAL ou SOCIETARIO (obrigatório; o imposto de renda tem planilha própria)"], ["DESCRICAO", "Descrição da provisão, cliente ou empresa (obrigatório)"], ["PROCESSO", "Tipo de processo dos atos societários: Abertura, Alteração Contratual, Baixa…"], ["MES", "Mês do serviço ou primeiro mês da provisão (mm/aaaa)"], ["FIM", "Último mês, só para OUTRA (vazio = sem fim)"], ["VALOR", "Valor do serviço, ou valor por mês da provisão (obrigatório)"], ["VALOR TERCEIRISTA", "Valor pago ao terceirista (PERICIAL e SOCIETARIO)"], ["COMISSIONADO", "Nome do terceirista ou comissionado"]],
+    exportar: (c) => [["TIPO", "DESCRICAO", "PROCESSO", "MES", "FIM", "VALOR", "VALOR TERCEIRISTA", "COMISSIONADO"],
+      ...c.provisoes.filter((p) => TIPOS_PROV.includes(p.tipo)).map((p) => [p.tipo === "outra" ? "OUTRA" : p.tipo.toUpperCase(), p.descricao, p.processo ?? "", mmaaaa(p.inicio), p.tipo === "outra" ? mmaaaa(p.fim) : "", Number(p.valor), Number(p.valor_terceiro) || "", p.comissionado ?? ""])],
+    ler: (rows, c) => {
+      const h = acharCabecalho(rows, ["PROCESSO", "VALOR"]);
+      const cab = (rows[h] ?? []).map(norm);
+      const ci = { tipo: col(cab, "TIPO"), desc: col(cab, "DESCRI", "CLIENTE", "EMPRESA"), proc: col(cab, "PROCESSO"), mes: cab.indexOf("MES"), fim: col(cab, "FIM"), valor: cab.indexOf("VALOR"), terc: col(cab, "TERCEIR"), com: col(cab, "COMISSIONADO", "RESPONS"), pct: col(cab, "COMISSAO") };
+      const itens: TablesInsert<"provisoes">[] = [], avisos: string[] = [];
+      for (const r of rows.slice(h + 1)) {
+        const descricao = txt(r, ci.desc); if (!descricao) continue;
+        const t = norm(txt(r, ci.tipo));
+        const tipo = t.includes("PERIC") ? "pericial" : t.includes("SOCIET") ? "societario" : t.includes("OUTR") ? "outra" : null;
+        if (!tipo) { avisos.push(`"${descricao}": TIPO não reconhecido (use OUTRA, PERICIAL ou SOCIETARIO).`); continue; }
+        const inicio = mesDe(r[ci.mes], c.h.y0);
+        if (tipo !== "outra" && !inicio) { avisos.push(`"${descricao}": informe o MÊS (mm/aaaa).`); continue; }
+        itens.push({ tipo, descricao, processo: txt(r, ci.proc) || null, inicio, fim: tipo === "outra" ? (ci.fim >= 0 ? mesDe(r[ci.fim], c.h.y0) : null) : inicio, valor: num(r, ci.valor) ?? 0, valor_terceiro: num(r, ci.terc) ?? 0, comissionado: txt(r, ci.com) || null, percentual: num(r, ci.pct), origem: "import" });
+      }
+      return {
+        resumo: `${itens.length} provisões e serviços · ${formatarBRL(itens.reduce((s, i) => s + Number(i.valor ?? 0), 0))}`, avisos,
+        ...amostra(["Tipo", "Descrição", "Processo", "Mês", "Valor", "Terceirista", "Comissionado", "%"], itens.map((i) => [i.tipo.toUpperCase(), i.descricao, i.processo ?? "", mmaaaa(i.inicio), i.valor, i.valor_terceiro, i.comissionado ?? "", i.percentual ?? ""])),
+        aplicar: async () => {
+          const del = await supabase.from("provisoes").delete().eq("origem", "import").in("tipo", TIPOS_PROV);
+          if (del.error) throw del.error;
+          if (itens.length) { const { error } = await supabase.from("provisoes").insert(itens); if (error) throw error; }
+          return `${itens.length} provisões`;
+        },
+      };
+    },
+  },
+  {
+    id: "irpf", titulo: "Imposto de renda PF", aba: "IRPF", chaves: ["NOME", "VALOR"], contagem: "clientes",
+    colunas: [["NOME", "Nome do cliente (obrigatório)"], ["VALOR", "Honorário da declaração; texto como BONIFICADO ou NÃO FEZ fica sem valor"], ["RESPONSAVEL", "Membro da equipe que faz a declaração"], ["VALOR COMISSAO", "Calculado pelo sistema (não é lido)"], ["COMISSAO", "% de comissão (vazio = % do membro da equipe)"], ["MES", "Mês da declaração, mm/aaaa (vazio = abril do primeiro ano)"]],
+    exportar: (c) => [["NOME", "VALOR", "RESPONSAVEL", "VALOR COMISSAO", "COMISSAO", "MES"],
+      ...c.provisoes.filter((p) => p.tipo === "irpf").map((p) => [p.descricao, !Number(p.valor) && p.processo ? p.processo.toUpperCase() : Number(p.valor), p.comissionado ?? "", r2(custoServico(p, c.provisoes)) || "", p.percentual == null ? "" : Number(p.percentual), mmaaaa(p.inicio)])],
+    ler: (rows, c) => {
+      const h = acharCabecalho(rows, ["NOME", "VALOR"]);
+      const cab = (rows[h] ?? []).map(norm);
+      const ci = { nome: col(cab, "NOME", "CLIENTE"), valor: cab.indexOf("VALOR"), resp: col(cab, "RESPONS"), pct: cab.findIndex((x) => x.includes("COMISSAO") && !x.includes("VALOR")), mes: cab.indexOf("MES") };
+      const padrao = chaveMes(c.h.y0, 4);
+      const itens: TablesInsert<"provisoes">[] = [];
+      let semValor = 0;
+      for (const r of rows.slice(h + 1)) {
+        const descricao = txt(r, ci.nome); if (!descricao) continue;
+        const bruto = ci.valor >= 0 ? r[ci.valor] : null, valor = paraNumero(bruto);
+        if (valor == null) semValor++;
+        const pct = num(r, ci.pct);
+        const mes = ci.mes >= 0 ? mesDe(r[ci.mes], c.h.y0) : null;
+        itens.push({ tipo: "irpf", descricao: tituloCaso(descricao), processo: valor == null && bruto != null && String(bruto).trim() ? tituloCaso(String(bruto)) : null, inicio: mes ?? padrao, fim: mes ?? padrao, valor: valor ?? 0, comissionado: txt(r, ci.resp) ? tituloCaso(txt(r, ci.resp)) : null, percentual: pct == null ? null : pct > 0 && pct <= 1 ? r6(pct * 100) : pct, origem: "import" });
+      }
+      return {
+        resumo: `${itens.length} clientes · ${formatarBRL(itens.reduce((s, i) => s + Number(i.valor ?? 0), 0))}`,
+        avisos: [...(semValor ? [`${semValor} clientes sem valor (bonificados, não fez ou em branco) entram com valor zero.`] : []), ...(ci.mes < 0 ? [`A planilha não tem coluna MÊS: as declarações entram em ${mmaaaa(padrao)}. O mês pode ser trocado na tela.`] : [])],
+        ...amostra(["Cliente", "Valor", "Situação", "Responsável", "% comissão", "Mês"], itens.map((i) => [i.descricao, i.valor, i.processo ?? "", i.comissionado ?? "", i.percentual ?? "", mmaaaa(i.inicio)])),
+        aplicar: async () => {
+          const del = await supabase.from("provisoes").delete().eq("origem", "import").eq("tipo", "irpf");
+          if (del.error) throw del.error;
+          for (let i = 0; i < itens.length; i += 500) { const { error } = await supabase.from("provisoes").insert(itens.slice(i, i + 500)); if (error) throw error; }
+          return `${itens.length} clientes de IRPF`;
+        },
+      };
+    },
+  },
 ];
 
 export const defDe = (t: TipoImp) => TIPOS.find((d) => d.id === t)!;
@@ -610,11 +677,11 @@ export async function carregarCtx(): Promise<Ctx> {
   const { data: cfg, error } = await supabase.from("config").select("*").maybeSingle();
   if (error) throw error;
   if (!cfg?.base_data) throw new Error("Defina a base zero antes de importar.");
-  const [entradas, saidas, pessoais, saldos, baixas, investimentos, bens, dividas, carteira] = await Promise.all([
+  const [entradas, saidas, pessoais, saldos, baixas, investimentos, bens, dividas, carteira, provisoes] = await Promise.all([
     q<Entrada>("entradas"), q<Saida>("saidas"), q<EntradaPessoal>("entradas_pessoais"), q<Saldo>("saldos"), q<Baixa>("baixas"),
-    q<Investimento>("investimentos"), q<Bem>("bens"), q<Divida>("dividas"), q<Tables<"carteira">>("carteira"),
+    q<Investimento>("investimentos"), q<Bem>("bens"), q<Divida>("dividas"), q<Tables<"carteira">>("carteira"), q<Tables<"provisoes">>("provisoes"),
   ]);
-  return { cfg, h: calcularHorizonte(cfg.base_data, cfg.anos_projecao, cfg.incluir_restante), entradas, saidas, pessoais, saldos, baixas, investimentos, bens, dividas, carteira };
+  return { cfg, h: calcularHorizonte(cfg.base_data, cfg.anos_projecao, cfg.incluir_restante), entradas, saidas, pessoais, saldos, baixas, investimentos, bens, dividas, carteira, provisoes };
 }
 
 const nomesAba = (d: Def) => [d.aba, ...(d.aliases ?? [])];
@@ -655,7 +722,7 @@ export function baixarBackup(c: Ctx) {
 export async function abasDoBackup(file: File): Promise<{ wb: XLSX.WorkBook; tipos: Def[] }> {
   const wb = await lerPlanilha(file);
   const tipos = TIPOS.filter((d) => abaExata(wb, d));
-  if (!tipos.length) throw new Error("Nenhuma aba reconhecida (ENTRADAS, SAIDAS, PESSOAIS, SALDOS, BAIXAS, REAJUSTES, DRE, INVESTIMENTOS, BENS, DIVIDAS).");
+  if (!tipos.length) throw new Error("Nenhuma aba reconhecida (ENTRADAS, SAIDAS, PESSOAIS, SALDOS, BAIXAS, REAJUSTES, DRE, INVESTIMENTOS, BENS, DIVIDAS, PROVISOES, IRPF).");
   return { wb, tipos };
 }
 export async function importarBackup(wb: XLSX.WorkBook, tipos: Def[]): Promise<string> {

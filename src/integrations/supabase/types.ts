@@ -422,6 +422,73 @@ export type Database = {
         }
         Relationships: []
       }
+      provisoes: {
+        Row: {
+          comissionado: string | null
+          created_at: string
+          decimo: boolean
+          descricao: string
+          ferias: boolean
+          fgts: boolean
+          fim: string | null
+          id: string
+          inicio: string | null
+          origem: string
+          percentual: number | null
+          processo: string | null
+          tipo: string
+          user_id: string
+          valor: number
+          valor_decimo: number | null
+          valor_ferias: number | null
+          valor_fgts: number | null
+          valor_terceiro: number
+        }
+        ComputedFields: never
+        Insert: {
+          comissionado?: string | null
+          created_at?: string
+          decimo?: boolean
+          descricao?: string
+          ferias?: boolean
+          fgts?: boolean
+          fim?: string | null
+          id?: string
+          inicio?: string | null
+          origem?: string
+          percentual?: number | null
+          processo?: string | null
+          tipo: string
+          user_id?: string
+          valor?: number
+          valor_decimo?: number | null
+          valor_ferias?: number | null
+          valor_fgts?: number | null
+          valor_terceiro?: number
+        }
+        Update: {
+          comissionado?: string | null
+          created_at?: string
+          decimo?: boolean
+          descricao?: string
+          ferias?: boolean
+          fgts?: boolean
+          fim?: string | null
+          id?: string
+          inicio?: string | null
+          origem?: string
+          percentual?: number | null
+          processo?: string | null
+          tipo?: string
+          user_id?: string
+          valor?: number
+          valor_decimo?: number | null
+          valor_ferias?: number | null
+          valor_fgts?: number | null
+          valor_terceiro?: number
+        }
+        Relationships: []
+      }
       saidas: {
         Row: {
           banco: string | null

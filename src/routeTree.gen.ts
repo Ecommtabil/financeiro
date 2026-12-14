@@ -23,6 +23,7 @@ import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedInvestimentosRouteImport } from './routes/_authenticated/investimentos'
 import { Route as AuthenticatedListasRouteImport } from './routes/_authenticated/listas'
 import { Route as AuthenticatedProjecaoRouteImport } from './routes/_authenticated/projecao'
+import { Route as AuthenticatedProvisoesRouteImport } from './routes/_authenticated/provisoes'
 import { Route as AuthenticatedReajustesRouteImport } from './routes/_authenticated/reajustes'
 import { Route as AuthenticatedSituacaoRouteImport } from './routes/_authenticated/situacao'
 
@@ -96,6 +97,11 @@ const AuthenticatedProjecaoRoute = AuthenticatedProjecaoRouteImport.update({
   path: '/projecao',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProvisoesRoute = AuthenticatedProvisoesRouteImport.update({
+  id: '/provisoes',
+  path: '/provisoes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedReajustesRoute = AuthenticatedReajustesRouteImport.update({
   id: '/reajustes',
   path: '/reajustes',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/investimentos': typeof AuthenticatedInvestimentosRoute
   '/listas': typeof AuthenticatedListasRoute
   '/projecao': typeof AuthenticatedProjecaoRoute
+  '/provisoes': typeof AuthenticatedProvisoesRoute
   '/reajustes': typeof AuthenticatedReajustesRoute
   '/situacao': typeof AuthenticatedSituacaoRoute
 }
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/investimentos': typeof AuthenticatedInvestimentosRoute
   '/listas': typeof AuthenticatedListasRoute
   '/projecao': typeof AuthenticatedProjecaoRoute
+  '/provisoes': typeof AuthenticatedProvisoesRoute
   '/reajustes': typeof AuthenticatedReajustesRoute
   '/situacao': typeof AuthenticatedSituacaoRoute
   '/': typeof AuthenticatedIndexRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/_authenticated/investimentos': typeof AuthenticatedInvestimentosRoute
   '/_authenticated/listas': typeof AuthenticatedListasRoute
   '/_authenticated/projecao': typeof AuthenticatedProjecaoRoute
+  '/_authenticated/provisoes': typeof AuthenticatedProvisoesRoute
   '/_authenticated/reajustes': typeof AuthenticatedReajustesRoute
   '/_authenticated/situacao': typeof AuthenticatedSituacaoRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/investimentos'
     | '/listas'
     | '/projecao'
+    | '/provisoes'
     | '/reajustes'
     | '/situacao'
   fileRoutesByTo: FileRoutesByTo
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | '/investimentos'
     | '/listas'
     | '/projecao'
+    | '/provisoes'
     | '/reajustes'
     | '/situacao'
     | '/'
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/_authenticated/investimentos'
     | '/_authenticated/listas'
     | '/_authenticated/projecao'
+    | '/_authenticated/provisoes'
     | '/_authenticated/reajustes'
     | '/_authenticated/situacao'
     | '/_authenticated/'
@@ -320,6 +332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjecaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/provisoes': {
+      id: '/_authenticated/provisoes'
+      path: '/provisoes'
+      fullPath: '/provisoes'
+      preLoaderRoute: typeof AuthenticatedProvisoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reajustes': {
       id: '/_authenticated/reajustes'
       path: '/reajustes'
@@ -349,6 +368,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedInvestimentosRoute: typeof AuthenticatedInvestimentosRoute
   AuthenticatedListasRoute: typeof AuthenticatedListasRoute
   AuthenticatedProjecaoRoute: typeof AuthenticatedProjecaoRoute
+  AuthenticatedProvisoesRoute: typeof AuthenticatedProvisoesRoute
   AuthenticatedReajustesRoute: typeof AuthenticatedReajustesRoute
   AuthenticatedSituacaoRoute: typeof AuthenticatedSituacaoRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -366,6 +386,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInvestimentosRoute: AuthenticatedInvestimentosRoute,
   AuthenticatedListasRoute: AuthenticatedListasRoute,
   AuthenticatedProjecaoRoute: AuthenticatedProjecaoRoute,
+  AuthenticatedProvisoesRoute: AuthenticatedProvisoesRoute,
   AuthenticatedReajustesRoute: AuthenticatedReajustesRoute,
   AuthenticatedSituacaoRoute: AuthenticatedSituacaoRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
