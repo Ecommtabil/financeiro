@@ -19,6 +19,7 @@ export const ABAS_PROVISOES = [
   { id: "periciais", label: "Cálculos periciais" },
   { id: "societarios", label: "Atos societários" },
   { id: "irpf", label: "Imposto de renda PF" },
+  { id: "relatorio", label: "Relatório" },
 ] as const;
 
 export type AbaProvisao = (typeof ABAS_PROVISOES)[number]["id"];

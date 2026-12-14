@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { BotaoExcluir } from "@/components/botao-excluir";
 import { LinkImportar } from "@/components/link-importar";
 import { FiltroNumeroIrpf, FiltroOpcaoIrpf, FiltroTextoIrpf } from "@/components/filtros-irpf";
+import { RelatorioProvisoes } from "@/components/relatorio-provisoes";
 import { usePeriodo, type Coluna } from "@/components/app-shell";
 import { useConfig } from "@/lib/config";
 import { useLista } from "@/lib/dados";
@@ -16,7 +17,7 @@ import { paraNumero } from "@/lib/importacao";
 import { formatarBRL, formatarMes, formatarNumero } from "@/lib/format";
 import { ABAS_PROVISOES, abaProvisao } from "@/lib/navegacao";
 import {
-  ALIQUOTAS, custoServico, ehColaborador, funcionariosEscritorio, lancamentosDRE, linhasProvisao, liquidoServico, mesmoNome, outraEhPositiva, percentualIrpf, regraColaborador,
+  ALIQUOTAS, custoServico, ehColaborador, funcionariosEscritorio, lancamentosDRE, linhasProvisao, movimentosProvisao, liquidoServico, mesmoNome, outraEhPositiva, percentualIrpf, regraColaborador,
   type LinhaProvisao, type Provisao, type TipoServico,
 } from "@/lib/provisoes";
 import { useExcluirProvisao, useIncluirNoDRE, useProvisoes, useRetirarDoDRE, useSalvarProvisoes, type NovaProvisao } from "@/lib/provisoes-dados";
@@ -50,6 +51,7 @@ function Provisoes() {
   const salvarM = useSalvarProvisoes(), excluirM = useExcluirProvisao(), incluir = useIncluirNoDRE(), retirar = useRetirarDoDRE();
 
   const linhas = useMemo(() => (h && cfg && sai.data && pro.data ? linhasProvisao(pro.data, sai.data, cfg, h) : []), [h, cfg, sai.data, pro.data]);
+  const movs = useMemo(() => (h && cfg && sai.data && pro.data ? movimentosProvisao(pro.data, sai.data, cfg, h) : []), [h, cfg, sai.data, pro.data]);
   const lanc = useMemo(() => (h && cfg && sai.data && ent.data ? lancamentosDRE(linhas, cfg, h, { saidas: sai.data, entradas: ent.data }) : null), [linhas, h, cfg, sai.data, ent.data]);
 
   if (!h || !cfg || !sai.data || !ent.data || !pro.data || !lanc) return <div className="px-6 py-8 text-muted-foreground lg:px-10">Carregando…</div>;
@@ -97,6 +99,7 @@ function Provisoes() {
       {aba === "outras" ? <Outras provs={provs} meses={meses} salvar={salvar} excluir={excluir} /> : null}
       {aba === "periciais" ? <Servicos tipo="pericial" provs={provs} meses={meses} equipe={equipe} salvar={salvar} excluir={excluir} mesPadrao={mesRef ? chaveMes(mesRef) : meses[0]?.k} /> : null}
       {aba === "societarios" ? <Servicos tipo="societario" provs={provs} meses={meses} equipe={equipe} salvar={salvar} excluir={excluir} mesPadrao={mesRef ? chaveMes(mesRef) : meses[0]?.k} /> : null}
+      {aba === "relatorio" ? <RelatorioProvisoes movs={movs} /> : null}
       {aba === "irpf" ? <Servicos tipo="irpf" provs={provs} meses={meses} equipe={equipe} salvar={salvar} excluir={excluir} mesPadrao={mesRef ? chaveMes(mesRef) : meses[0]?.k} /> : null}
     </div>
   );

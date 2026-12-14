@@ -63,40 +63,53 @@ export const outraEhPositiva = (p: Pick<Provisao, "valor" | "processo">) =>
   Number(p.valor) > 0 || (Number(p.valor) === 0 && p.processo === "positiva");
 
 export type LinhaProvisao = { chave: string; lado: "E" | "S"; grupo: "pessoal" | "outras" | "servicos"; nome: string; categoria: string; valores: Record<string, number> };
+export const ROTULO_PESSOAL = { ferias: "Férias + 1/3", decimo: "13º Salário", fgts: "Multa FGTS 40%" };
+export const chaveNome = nk;
+/** Um valor provisionado em um mês, com a provisão, a pessoa e o item (cliente, empresa ou descrição) que o geraram. */
+export type MovimentoProvisao = Pick<LinhaProvisao, "lado" | "grupo" | "nome" | "categoria"> & { mes: string; valor: number; provisao: string; pessoa: string; item: string };
 
-/** Todas as provisões mês a mês (só meses a partir de Y0), prontas para a tela e para a DRE. */
-export function linhasProvisao(provs: Provisao[], saidas: Saida[], cfg: Config, h: Horizonte): LinhaProvisao[] {
-  const meses = mesesOperacionais(h), ops = new Set(meses.map(chaveMes)), mapa = new Map<string, LinhaProvisao>();
-  const soma = (lado: "E" | "S", grupo: LinhaProvisao["grupo"], nome: string, categoria: string, k: string, v: number) => {
-    if (!v) return;
-    const chave = `${lado}|${nk(nome)}`;
-    const l = mapa.get(chave) ?? { chave, lado, grupo, nome, categoria, valores: {} };
-    l.valores[k] = (l.valores[k] ?? 0) + v;
-    mapa.set(chave, l);
-  };
+/** Todas as provisões mês a mês (só meses a partir de Y0), no maior detalhe; base da tela, do relatório e da DRE. */
+export function movimentosProvisao(provs: Provisao[], saidas: Saida[], cfg: Config, h: Horizonte): MovimentoProvisao[] {
+  const meses = mesesOperacionais(h), ops = new Set(meses.map(chaveMes)), movs: MovimentoProvisao[] = [];
+  const soma = (m: MovimentoProvisao) => { if (m.valor) movs.push(m); };
   for (const s of saidas.filter(ehColaborador)) {
     const r = regraColaborador(s, provs);
+    const pes = (provisao: string, mes: string, valor: number) =>
+      soma({ lado: "S", grupo: "pessoal", nome: `${provisao} · ${s.descricao}`, categoria: CAT_PESSOAL, mes, valor, provisao, pessoa: s.descricao, item: s.descricao });
     for (const m of meses) {
       const custo = valorSaidaProjetado(s, m, cfg, h), k = chaveMes(m);
       if (!custo) continue;
-      if (r.ferias) soma("S", "pessoal", `Férias + 1/3 · ${s.descricao}`, CAT_PESSOAL, k, r.valor_ferias != null ? Number(r.valor_ferias) : custo * ALIQUOTAS.ferias);
-      if (r.decimo) soma("S", "pessoal", `13º Salário · ${s.descricao}`, CAT_PESSOAL, k, r.valor_decimo != null ? Number(r.valor_decimo) : custo * ALIQUOTAS.decimo);
-      if (r.fgts) soma("S", "pessoal", `Multa FGTS 40% · ${s.descricao}`, CAT_PESSOAL, k, r.valor_fgts != null ? Number(r.valor_fgts) : custo * ALIQUOTAS.fgts);
+      if (r.ferias) pes(ROTULO_PESSOAL.ferias, k, r.valor_ferias != null ? Number(r.valor_ferias) : custo * ALIQUOTAS.ferias);
+      if (r.decimo) pes(ROTULO_PESSOAL.decimo, k, r.valor_decimo != null ? Number(r.valor_decimo) : custo * ALIQUOTAS.decimo);
+      if (r.fgts) pes(ROTULO_PESSOAL.fgts, k, r.valor_fgts != null ? Number(r.valor_fgts) : custo * ALIQUOTAS.fgts);
     }
   }
   for (const p of provs) {
     if (p.tipo === "outra") {
       const v = Number(p.valor);
       if (!v) continue;
-      const lado = v > 0 ? "E" : "S";
-      for (const k of ops) if ((!p.inicio || k >= p.inicio) && (!p.fim || k <= p.fim)) soma(lado, "outras", p.descricao || "Outra provisão", CAT_OUTRAS, k, Math.abs(v));
+      const nome = p.descricao || "Outra provisão";
+      for (const k of ops) if ((!p.inicio || k >= p.inicio) && (!p.fim || k <= p.fim))
+        soma({ lado: v > 0 ? "E" : "S", grupo: "outras", nome, categoria: CAT_OUTRAS, mes: k, valor: Math.abs(v), provisao: CAT_OUTRAS, pessoa: "", item: nome });
     } else if (p.tipo === "pericial" || p.tipo === "societario" || p.tipo === "irpf") {
       const k = p.inicio ?? "";
       if (!ops.has(k)) continue;
-      const rot = ROTULO_SERVICO[p.tipo];
-      soma("E", "servicos", rot, CARTEIRA_SERVICOS, k, Number(p.valor));
-      soma("S", "servicos", p.tipo === "irpf" ? `Comissão IRPF · ${p.comissionado?.trim() || "Sem responsável"}` : `Terceiristas · ${rot}`, CAT_SERVICOS, k, custoServico(p, provs));
+      const rot = ROTULO_SERVICO[p.tipo], pessoa = p.comissionado?.trim() ?? "", item = p.descricao.trim();
+      soma({ lado: "E", grupo: "servicos", nome: rot, categoria: CARTEIRA_SERVICOS, mes: k, valor: Number(p.valor), provisao: rot, pessoa, item });
+      soma({ lado: "S", grupo: "servicos", nome: p.tipo === "irpf" ? `Comissão IRPF · ${pessoa || "Sem responsável"}` : `Terceiristas · ${rot}`, categoria: CAT_SERVICOS, mes: k, valor: custoServico(p, provs), provisao: rot, pessoa, item });
     }
+  }
+  return movs;
+}
+
+/** As provisões somadas por linha da DRE, mês a mês. */
+export function linhasProvisao(provs: Provisao[], saidas: Saida[], cfg: Config, h: Horizonte): LinhaProvisao[] {
+  const mapa = new Map<string, LinhaProvisao>();
+  for (const m of movimentosProvisao(provs, saidas, cfg, h)) {
+    const chave = `${m.lado}|${nk(m.nome)}`;
+    const l = mapa.get(chave) ?? { chave, lado: m.lado, grupo: m.grupo, nome: m.nome, categoria: m.categoria, valores: {} };
+    l.valores[m.mes] = (l.valores[m.mes] ?? 0) + m.valor;
+    mapa.set(chave, l);
   }
   return [...mapa.values()];
 }

@@ -42,3 +42,4 @@
 - Commissions are office saídas in category Comissões, selected only by `src/lib/comissoes.ts`, so Cadastro › Comissões, `/comissoes` and the DRE match with no second table.
 - Keep select-list definitions, casing and rename helpers in `src/lib/listas.ts` (screen `/listas`); DB triggers apply the same casing.
 - Provisions are computed in `src/lib/provisoes.ts` and reach the DRE only as office saídas/entradas with origem `provisao` (hidden in Cadastro and Reajustes), so every statement uses the shared calculation.
+- Provision reports group `movimentosProvisao` (the detail rows behind `linhasProvisao`) through `src/lib/relatorio-provisoes.ts`, so report totals always equal what goes to the DRE.
