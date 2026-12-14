@@ -1,7 +1,7 @@
 import { createFileRoute, Link, type SearchSchemaInput } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Plus, RefreshCw } from "lucide-react";
+import { Download, FilterX, Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BotaoExcluir } from "@/components/botao-excluir";
@@ -19,6 +19,7 @@ import {
   type LinhaProvisao, type Provisao, type TipoServico,
 } from "@/lib/provisoes";
 import { useExcluirProvisao, useIncluirNoDRE, useProvisoes, useRetirarDoDRE, useSalvarProvisoes, type NovaProvisao } from "@/lib/provisoes-dados";
+import { FILTROS_IRPF_VAZIOS, SEM_RESPONSAVEL, SEM_SITUACAO, baixarListaIrpf, descricaoFiltrosIrpf, filtrarClientesIrpf, type FiltroHonorario } from "@/lib/relatorio-irpf";
 
 export const Route = createFileRoute("/_authenticated/provisoes")({
   validateSearch: (search: { aba?: unknown } & SearchSchemaInput) => ({ aba: abaProvisao(search.aba) }),
@@ -316,13 +317,46 @@ const PROCESSOS = ["Abertura", "Alteração Contratual", "Baixa"];
 
 function Servicos({ tipo, provs, meses, equipe, salvar, excluir, mesPadrao }: { tipo: TipoServico; provs: Provisao[]; meses: Mes[]; equipe: string[]; salvar: Salvar; excluir: (id: string) => void; mesPadrao: string | undefined }) {
   const d = DEF[tipo], irpf = tipo === "irpf";
-  const [busca, setBusca] = useState("");
+  const [filtros, setFiltros] = useState({ ...FILTROS_IRPF_VAZIOS });
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [respLote, setRespLote] = useState("");
+  const [pctLote, setPctLote] = useState("");
+  const [situacaoLote, setSituacaoLote] = useState("");
+  const [valorLote, setValorLote] = useState("");
+  const [pdfOcupado, setPdfOcupado] = useState(false);
   const todos = provs.filter((p) => p.tipo === tipo).sort((a, b) => (a.inicio ?? "").localeCompare(b.inicio ?? "") || a.created_at.localeCompare(b.created_at) || a.descricao.localeCompare(b.descricao, "pt-BR"));
-  const itens = busca.trim() ? todos.filter((p) => `${p.descricao} ${p.comissionado ?? ""} ${p.processo ?? ""}`.toLowerCase().includes(busca.trim().toLowerCase())) : todos;
-  const marcados = itens.filter((p) => sel.has(p.id));
+  const itens = filtrarClientesIrpf(todos, filtros);
+  const marcados = todos.filter((p) => sel.has(p.id));
+  const visiveisMarcados = itens.filter((p) => sel.has(p.id));
+  const responsaveis = [...new Set(todos.map((p) => p.comissionado?.trim()).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const situacoes = [...new Set(todos.map((p) => p.processo?.trim()).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const temFiltros = Boolean(filtros.busca || filtros.responsavel || filtros.mes || filtros.situacao || filtros.honorario !== "todos");
   const alternar = (id: string) => setSel((v) => { const n = new Set(v); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const alternarVisiveis = () => setSel((atual) => {
+    const n = new Set(atual), remover = visiveisMarcados.length === itens.length;
+    for (const p of itens) { if (remover) n.delete(p.id); else n.add(p.id); }
+    return n;
+  });
+  const aplicarLote = (patch: Partial<Provisao>) => { salvar(marcados.map((p) => ({ id: p.id, tipo: p.tipo, ...patch }))); setSel(new Set()); };
+  const aplicarNumeroLote = (campo: "percentual" | "valor") => {
+    const texto = campo === "percentual" ? pctLote : valorLote;
+    if (campo === "valor" && !texto.trim()) return void toast.error("Digite o honorário que será aplicado aos selecionados.");
+    const n = texto.trim() ? paraNumero(texto) : null;
+    if (texto.trim() && n == null) return void toast.error("Informe um número, por exemplo 100,00 ou 30.");
+    aplicarLote({ [campo]: n });
+    if (campo === "percentual") setPctLote(""); else setValorLote("");
+  };
+  const fazerPdf = async (selecionados: boolean) => {
+    const dados = selecionados ? marcados : itens;
+    if (!dados.length) return void toast.error("Nenhum cliente para incluir no PDF.");
+    setPdfOcupado(true);
+    try {
+      const escopo = selecionados ? "Clientes selecionados" : `Lista filtrada · ${descricaoFiltrosIrpf(filtros)}`;
+      await baixarListaIrpf(dados, provs, escopo, `clientes-irpf-${selecionados ? "selecionados" : "filtrados"}-${new Date().toISOString().slice(0, 10)}.pdf`);
+      toast.success("PDF da lista de IRPF gerado.");
+    } catch (e) { erroPdf(e); } finally { setPdfOcupado(false); }
+  };
+  const erroPdf = (e: unknown) => toast.error(e instanceof Error ? e.message : "Não foi possível gerar o PDF.");
   const pctEquipe = (nome: string) => provs.find((x) => x.tipo === "equipe" && mesmoNome(x.descricao, nome));
   const tValor = itens.reduce((t, p) => t + Number(p.valor), 0), tCusto = itens.reduce((t, p) => t + custoServico(p, provs), 0);
   const nCols = (tipo === "societario" ? 1 : 0) + 7 + (irpf ? 3 : 0);
@@ -330,7 +364,10 @@ function Servicos({ tipo, provs, meses, equipe, salvar, excluir, mesPadrao }: { 
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{d.texto}</p>
-        <Button size="sm" onClick={() => salvar([{ tipo, inicio: mesPadrao ?? null, fim: mesPadrao ?? null }])}><Plus className="size-4" />{d.novo}</Button>
+        <div className="flex flex-wrap gap-2">
+          {irpf ? <Button size="sm" variant="outline" disabled={pdfOcupado || !itens.length} onClick={() => void fazerPdf(false)}><Download className="size-4" />{pdfOcupado ? "Gerando PDF…" : "PDF da lista filtrada"}</Button> : null}
+          <Button size="sm" onClick={() => salvar([{ tipo, inicio: mesPadrao ?? null, fim: mesPadrao ?? null }])}><Plus className="size-4" />{d.novo}</Button>
+        </div>
       </div>
       {irpf ? (
         <section aria-label="Equipe e comissão" className="rounded-lg border bg-card px-4 py-3">
@@ -346,24 +383,61 @@ function Servicos({ tipo, provs, meses, equipe, salvar, excluir, mesPadrao }: { 
         </section>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Input aria-label="Buscar" placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} className="h-8 w-56" />
-        <span className="text-xs text-muted-foreground">{itens.length} de {todos.length}</span>
-        {irpf && marcados.length ? (
-          <div role="group" aria-label="Alterar selecionados" className="flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-sm">
-            <span className="font-medium">{marcados.length} selecionados</span>
-            <select aria-label="Responsável dos selecionados" value={respLote} onChange={(e) => setRespLote(e.target.value)} className="h-8 rounded-md border bg-background px-2 text-sm">
-              <option value="">Responsável…</option>{equipe.map((x) => <option key={x} value={x}>{x}</option>)}
+        <Input aria-label="Buscar" placeholder="Buscar cliente, responsável ou situação…" value={filtros.busca} onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} className="h-8 w-72" />
+        {irpf ? (
+          <>
+            <select aria-label="Filtrar por responsável" value={filtros.responsavel} onChange={(e) => setFiltros({ ...filtros, responsavel: e.target.value })} className="h-8 max-w-52 rounded-md border bg-background px-2 text-sm">
+              <option value="">Todos os responsáveis</option><option value={SEM_RESPONSAVEL}>Sem responsável</option>
+              {responsaveis.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
-            <Button size="sm" variant="outline" disabled={!respLote} onClick={() => { salvar(marcados.map((p) => ({ id: p.id, tipo: p.tipo, comissionado: respLote }))); setSel(new Set()); }}>Aplicar responsável</Button>
-            <SelMes rotulo="Mês dos selecionados" valor={null} meses={meses} vazio="Mudar mês para…" onSalvar={(k) => { if (k) { salvar(marcados.map((p) => ({ id: p.id, tipo: p.tipo, inicio: k, fim: k }))); setSel(new Set()); } }} />
-          </div>
+            <SelMes rotulo="Filtrar por mês" valor={filtros.mes || null} meses={meses} vazio="Todos os meses" onSalvar={(k) => setFiltros({ ...filtros, mes: k ?? "" })} />
+            <select aria-label="Filtrar por situação" value={filtros.situacao} onChange={(e) => setFiltros({ ...filtros, situacao: e.target.value })} className="h-8 max-w-48 rounded-md border bg-background px-2 text-sm">
+              <option value="">Todas as situações</option><option value={SEM_SITUACAO}>Sem situação</option>
+              {situacoes.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+            <select aria-label="Filtrar por honorário" value={filtros.honorario} onChange={(e) => setFiltros({ ...filtros, honorario: e.target.value as FiltroHonorario })} className="h-8 rounded-md border bg-background px-2 text-sm">
+              <option value="todos">Com e sem honorário</option><option value="com">Somente com honorário</option><option value="sem">Somente sem honorário</option>
+            </select>
+            {temFiltros ? <Button size="sm" variant="ghost" onClick={() => setFiltros({ ...FILTROS_IRPF_VAZIOS })}><FilterX className="size-4" />Limpar filtros</Button> : null}
+          </>
         ) : null}
+        <span className="text-xs text-muted-foreground">{itens.length} de {todos.length}</span>
       </div>
+      {irpf && marcados.length ? (
+        <section aria-label="Alterar selecionados" className="space-y-3 rounded-lg border bg-card px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><h2 className="font-semibold">Alteração em lote</h2><p className="text-xs text-muted-foreground">{marcados.length} {marcados.length === 1 ? "cliente selecionado" : "clientes selecionados"}; cada campo só muda ao clicar em aplicar.</p></div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" disabled={pdfOcupado} onClick={() => void fazerPdf(true)}><Download className="size-4" />PDF dos selecionados</Button>
+              <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>Limpar seleção</Button>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-xs text-muted-foreground">Responsável
+              <span className="flex gap-1"><select aria-label="Responsável dos selecionados" value={respLote} onChange={(e) => setRespLote(e.target.value)} className="h-8 max-w-48 rounded-md border bg-background px-2 text-sm text-foreground">
+                <option value="">Escolher…</option><option value={SEM_RESPONSAVEL}>Remover responsável</option>{equipe.map((x) => <option key={x} value={x}>{x}</option>)}
+              </select><Button size="sm" variant="outline" disabled={!respLote} onClick={() => { aplicarLote({ comissionado: respLote === SEM_RESPONSAVEL ? null : respLote }); setRespLote(""); }}>Aplicar</Button></span>
+            </label>
+            <label className="grid gap-1 text-xs text-muted-foreground">Mês da declaração
+              <SelMes rotulo="Mês dos selecionados" valor={null} meses={meses} vazio="Escolher…" onSalvar={(k) => { if (k) aplicarLote({ inicio: k, fim: k }); }} />
+            </label>
+            <label className="grid gap-1 text-xs text-muted-foreground">% de comissão (vazio = equipe)
+              <span className="flex gap-1"><Input aria-label="Percentual dos selecionados" inputMode="decimal" placeholder="Ex.: 30" value={pctLote} onChange={(e) => setPctLote(e.target.value)} className="num h-8 w-24 text-right" /><Button size="sm" variant="outline" onClick={() => aplicarNumeroLote("percentual")}>Aplicar</Button></span>
+            </label>
+            <label className="grid gap-1 text-xs text-muted-foreground">Situação (vazio = limpar)
+              <span className="flex gap-1"><Input aria-label="Situação dos selecionados" placeholder="Ex.: Concluído" value={situacaoLote} onChange={(e) => setSituacaoLote(e.target.value)} className="h-8 w-40" /><Button size="sm" variant="outline" onClick={() => { aplicarLote({ processo: situacaoLote.trim() || null }); setSituacaoLote(""); }}>Aplicar</Button></span>
+            </label>
+            <label className="grid gap-1 text-xs text-muted-foreground">Honorário por cliente
+              <span className="flex gap-1"><Input aria-label="Honorário dos selecionados" inputMode="decimal" placeholder="Ex.: 500,00" value={valorLote} onChange={(e) => setValorLote(e.target.value)} className="num h-8 w-28 text-right" /><Button size="sm" variant="outline" onClick={() => aplicarNumeroLote("valor")}>Aplicar</Button></span>
+            </label>
+          </div>
+        </section>
+      ) : null}
       <datalist id="lista-processos">{PROCESSOS.map((p) => <option key={p} value={p} />)}</datalist>
       <datalist id="lista-equipe">{equipe.map((p) => <option key={p} value={p} />)}</datalist>
       <Tabela>
         <Cab>
-          {irpf ? <th className="px-3 py-2"><input type="checkbox" aria-label="Selecionar todos" checked={itens.length > 0 && marcados.length === itens.length} onChange={() => setSel(marcados.length === itens.length ? new Set() : new Set(itens.map((p) => p.id)))} /></th> : null}
+          {irpf ? <th className="px-3 py-2"><input type="checkbox" aria-label="Selecionar todos os filtrados" checked={itens.length > 0 && visiveisMarcados.length === itens.length} onChange={alternarVisiveis} /></th> : null}
           {tipo === "societario" ? <th className={thE}>Tipo de processo</th> : null}
           <th className={thE}>{d.cliente}</th>{irpf ? <th className={thE}>Situação</th> : null}<th className={thE}>Mês</th><th className={th}>Valor</th>
           {irpf ? <><th className={thE}>Responsável</th><th className={th}>% comissão</th><th className={th}>Comissão</th></> : <><th className={th}>Valor do terceirista</th><th className={thE}>{tipo === "societario" ? "Comissionado" : "Terceirista"}</th></>}
