@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BotaoExcluir } from "@/components/botao-excluir";
 import { LinkImportar } from "@/components/link-importar";
+import { FiltroNumeroIrpf, FiltroOpcaoIrpf, FiltroTextoIrpf } from "@/components/filtros-irpf";
 import { usePeriodo, type Coluna } from "@/components/app-shell";
 import { useConfig } from "@/lib/config";
 import { useLista } from "@/lib/dados";
@@ -19,7 +20,7 @@ import {
   type LinhaProvisao, type Provisao, type TipoServico,
 } from "@/lib/provisoes";
 import { useExcluirProvisao, useIncluirNoDRE, useProvisoes, useRetirarDoDRE, useSalvarProvisoes, type NovaProvisao } from "@/lib/provisoes-dados";
-import { FILTROS_IRPF_VAZIOS, SEM_RESPONSAVEL, SEM_SITUACAO, baixarListaIrpf, descricaoFiltrosIrpf, filtrarClientesIrpf, type FiltroHonorario } from "@/lib/relatorio-irpf";
+import { FILTROS_IRPF_VAZIOS, SEM_RESPONSAVEL, SEM_SITUACAO, baixarListaIrpf, descricaoFiltrosIrpf, filtrarClientesIrpf, type FiltroHonorario, type FiltrosIrpf } from "@/lib/relatorio-irpf";
 
 export const Route = createFileRoute("/_authenticated/provisoes")({
   validateSearch: (search: { aba?: unknown } & SearchSchemaInput) => ({ aba: abaProvisao(search.aba) }),
@@ -325,12 +326,13 @@ function Servicos({ tipo, provs, meses, equipe, salvar, excluir, mesPadrao }: { 
   const [valorLote, setValorLote] = useState("");
   const [pdfOcupado, setPdfOcupado] = useState(false);
   const todos = provs.filter((p) => p.tipo === tipo).sort((a, b) => (a.inicio ?? "").localeCompare(b.inicio ?? "") || a.created_at.localeCompare(b.created_at) || a.descricao.localeCompare(b.descricao, "pt-BR"));
-  const itens = filtrarClientesIrpf(todos, filtros);
+  const itens = filtrarClientesIrpf(todos, filtros, provs);
   const marcados = todos.filter((p) => sel.has(p.id));
   const visiveisMarcados = itens.filter((p) => sel.has(p.id));
   const responsaveis = [...new Set(todos.map((p) => p.comissionado?.trim()).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const situacoes = [...new Set(todos.map((p) => p.processo?.trim()).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const temFiltros = Boolean(filtros.busca || filtros.responsavel || filtros.mes || filtros.situacao || filtros.honorario !== "todos");
+  const temFiltros = JSON.stringify(filtros) !== JSON.stringify(FILTROS_IRPF_VAZIOS);
+  const mudarFiltro = <K extends keyof FiltrosIrpf>(campo: K, valor: FiltrosIrpf[K]) => setFiltros((atual) => ({ ...atual, [campo]: valor }));
   const alternar = (id: string) => setSel((v) => { const n = new Set(v); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const alternarVisiveis = () => setSel((atual) => {
     const n = new Set(atual), remover = visiveisMarcados.length === itens.length;
@@ -383,25 +385,9 @@ function Servicos({ tipo, provs, meses, equipe, salvar, excluir, mesPadrao }: { 
         </section>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Input aria-label="Buscar" placeholder="Buscar cliente, responsável ou situação…" value={filtros.busca} onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} className="h-8 w-72" />
-        {irpf ? (
-          <>
-            <select aria-label="Filtrar por responsável" value={filtros.responsavel} onChange={(e) => setFiltros({ ...filtros, responsavel: e.target.value })} className="h-8 max-w-52 rounded-md border bg-background px-2 text-sm">
-              <option value="">Todos os responsáveis</option><option value={SEM_RESPONSAVEL}>Sem responsável</option>
-              {responsaveis.map((x) => <option key={x} value={x}>{x}</option>)}
-            </select>
-            <SelMes rotulo="Filtrar por mês" valor={filtros.mes || null} meses={meses} vazio="Todos os meses" onSalvar={(k) => setFiltros({ ...filtros, mes: k ?? "" })} />
-            <select aria-label="Filtrar por situação" value={filtros.situacao} onChange={(e) => setFiltros({ ...filtros, situacao: e.target.value })} className="h-8 max-w-48 rounded-md border bg-background px-2 text-sm">
-              <option value="">Todas as situações</option><option value={SEM_SITUACAO}>Sem situação</option>
-              {situacoes.map((x) => <option key={x} value={x}>{x}</option>)}
-            </select>
-            <select aria-label="Filtrar por honorário" value={filtros.honorario} onChange={(e) => setFiltros({ ...filtros, honorario: e.target.value as FiltroHonorario })} className="h-8 rounded-md border bg-background px-2 text-sm">
-              <option value="todos">Com e sem honorário</option><option value="com">Somente com honorário</option><option value="sem">Somente sem honorário</option>
-            </select>
-            {temFiltros ? <Button size="sm" variant="ghost" onClick={() => setFiltros({ ...FILTROS_IRPF_VAZIOS })}><FilterX className="size-4" />Limpar filtros</Button> : null}
-          </>
-        ) : null}
+        {!irpf ? <Input aria-label="Buscar" placeholder="Buscar cliente, responsável ou situação…" value={filtros.busca} onChange={(e) => mudarFiltro("busca", e.target.value)} className="h-8 w-72" /> : <p className="text-xs text-muted-foreground">Use os ícones de filtro nos cabeçalhos das colunas.</p>}
         <span className="text-xs text-muted-foreground">{itens.length} de {todos.length}</span>
+        {irpf && temFiltros ? <Button size="sm" variant="ghost" onClick={() => setFiltros({ ...FILTROS_IRPF_VAZIOS })}><FilterX className="size-4" />Limpar filtros</Button> : null}
       </div>
       {irpf && marcados.length ? (
         <section aria-label="Alterar selecionados" className="space-y-3 rounded-lg border bg-card px-4 py-3 text-sm">
@@ -437,11 +423,27 @@ function Servicos({ tipo, provs, meses, equipe, salvar, excluir, mesPadrao }: { 
       <datalist id="lista-equipe">{equipe.map((p) => <option key={p} value={p} />)}</datalist>
       <Tabela>
         <Cab>
-          {irpf ? <th className="px-3 py-2"><input type="checkbox" aria-label="Selecionar todos os filtrados" checked={itens.length > 0 && visiveisMarcados.length === itens.length} onChange={alternarVisiveis} /></th> : null}
-          {tipo === "societario" ? <th className={thE}>Tipo de processo</th> : null}
-          <th className={thE}>{d.cliente}</th>{irpf ? <th className={thE}>Situação</th> : null}<th className={thE}>Mês</th><th className={th}>Valor</th>
-          {irpf ? <><th className={thE}>Responsável</th><th className={th}>% comissão</th><th className={th}>Comissão</th></> : <><th className={th}>Valor do terceirista</th><th className={thE}>{tipo === "societario" ? "Comissionado" : "Terceirista"}</th></>}
-          <th className={th}>Líquido do escritório</th><th />
+          {irpf ? <>
+            <th className="px-3 py-2"><input type="checkbox" aria-label="Selecionar todos os filtrados" checked={itens.length > 0 && visiveisMarcados.length === itens.length} onChange={alternarVisiveis} /></th>
+            <FiltroTextoIrpf titulo="Cliente" valor={filtros.cliente} onChange={(v) => mudarFiltro("cliente", v)} />
+            <FiltroOpcaoIrpf titulo="Situação" valor={filtros.situacao} onChange={(v) => mudarFiltro("situacao", v)} todos="Todas as situações" opcoes={[{ valor: SEM_SITUACAO, rotulo: "Sem situação" }, ...situacoes.map((x) => ({ valor: x, rotulo: x }))]} />
+            <FiltroOpcaoIrpf titulo="Mês" valor={filtros.mes} onChange={(v) => mudarFiltro("mes", v)} todos="Todos os meses" opcoes={meses.map((m) => ({ valor: m.k, rotulo: m.rotulo }))} />
+            <FiltroNumeroIrpf titulo="Valor" min={filtros.valorMin} max={filtros.valorMax} onMin={(v) => mudarFiltro("valorMin", v)} onMax={(v) => mudarFiltro("valorMax", v)} ativoExtra={filtros.honorario !== "todos"}>
+              <select aria-label="Tipo de honorário" value={filtros.honorario} onChange={(e) => mudarFiltro("honorario", e.target.value as FiltroHonorario)} className="h-9 w-full rounded-md border bg-background px-2 text-sm">
+                <option value="todos">Com e sem honorário</option><option value="com">Somente com honorário</option><option value="sem">Somente sem honorário</option>
+              </select>
+            </FiltroNumeroIrpf>
+            <FiltroOpcaoIrpf titulo="Responsável" valor={filtros.responsavel} onChange={(v) => mudarFiltro("responsavel", v)} todos="Todos os responsáveis" opcoes={[{ valor: SEM_RESPONSAVEL, rotulo: "Sem responsável" }, ...responsaveis.map((x) => ({ valor: x, rotulo: x }))]} />
+            <FiltroNumeroIrpf titulo="% comissão" min={filtros.percentualMin} max={filtros.percentualMax} onMin={(v) => mudarFiltro("percentualMin", v)} onMax={(v) => mudarFiltro("percentualMax", v)} />
+            <FiltroNumeroIrpf titulo="Comissão" min={filtros.comissaoMin} max={filtros.comissaoMax} onMin={(v) => mudarFiltro("comissaoMin", v)} onMax={(v) => mudarFiltro("comissaoMax", v)} />
+            <FiltroNumeroIrpf titulo="Líquido do escritório" min={filtros.liquidoMin} max={filtros.liquidoMax} onMin={(v) => mudarFiltro("liquidoMin", v)} onMax={(v) => mudarFiltro("liquidoMax", v)} />
+            <th />
+          </> : <>
+            {tipo === "societario" ? <th className={thE}>Tipo de processo</th> : null}
+            <th className={thE}>{d.cliente}</th><th className={thE}>Mês</th><th className={th}>Valor</th>
+            <th className={th}>Valor do terceirista</th><th className={thE}>{tipo === "societario" ? "Comissionado" : "Terceirista"}</th>
+            <th className={th}>Líquido do escritório</th><th />
+          </>}
         </Cab>
         <tbody>
           {itens.length === 0 ? <tr><td colSpan={nCols} className="px-3 py-6 text-center text-muted-foreground">Nada cadastrado. Use “{d.novo}” ou importe a planilha.</td></tr> : null}

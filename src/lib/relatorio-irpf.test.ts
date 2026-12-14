@@ -23,6 +23,20 @@ describe("lista de IRPF", () => {
     expect(filtrarClientesIrpf(clientes, { ...FILTROS_IRPF_VAZIOS, honorario: "com" }).map((p) => p.id)).toEqual(["1", "3"]);
   });
 
+  it("filtra o cliente pelo nome sem depender dos demais campos", () => {
+    expect(filtrarClientesIrpf(clientes, { ...FILTROS_IRPF_VAZIOS, cliente: "alfa" }).map((p) => p.id)).toEqual(["1"]);
+    expect(filtrarClientesIrpf(clientes, { ...FILTROS_IRPF_VAZIOS, cliente: "joao" })).toEqual([]);
+  });
+
+  it("filtra valor, percentual efetivo, comissão e líquido por intervalo", () => {
+    const equipe = { id: "e1", tipo: "equipe", descricao: "Elaine", percentual: 30 } as Provisao;
+    const provs = [...clientes, equipe];
+    expect(filtrarClientesIrpf(clientes, { ...FILTROS_IRPF_VAZIOS, valorMin: "600", valorMax: "900" }, provs).map((p) => p.id)).toEqual(["3"]);
+    expect(filtrarClientesIrpf(clientes, { ...FILTROS_IRPF_VAZIOS, percentualMin: "30", percentualMax: "30" }, provs).map((p) => p.id)).toEqual(["1"]);
+    expect(filtrarClientesIrpf(clientes, { ...FILTROS_IRPF_VAZIOS, comissaoMin: "150", comissaoMax: "150" }, provs).map((p) => p.id)).toEqual(["1"]);
+    expect(filtrarClientesIrpf(clientes, { ...FILTROS_IRPF_VAZIOS, liquidoMin: "800" }, provs).map((p) => p.id)).toEqual(["3"]);
+  });
+
   it("busca sem diferenciar acentos e descreve os filtros no PDF", () => {
     const filtros = { ...FILTROS_IRPF_VAZIOS, busca: "joao", mes: "2027-04" };
     expect(filtrarClientesIrpf(clientes, filtros).map((p) => p.id)).toEqual(["2"]);

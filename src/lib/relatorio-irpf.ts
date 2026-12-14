@@ -1,4 +1,5 @@
 import { formatarMes, formatarNumero } from "./format";
+import { paraNumero } from "./importacao";
 import { custoServico, liquidoServico, mesmoNome, percentualIrpf, type Provisao } from "./provisoes";
 
 export const SEM_RESPONSAVEL = "__sem_responsavel__";
@@ -7,22 +8,37 @@ export const SEM_SITUACAO = "__sem_situacao__";
 export type FiltroHonorario = "todos" | "com" | "sem";
 export type FiltrosIrpf = {
   busca: string;
+  cliente: string;
   responsavel: string;
   mes: string;
   situacao: string;
   honorario: FiltroHonorario;
+  valorMin: string; valorMax: string;
+  percentualMin: string; percentualMax: string;
+  comissaoMin: string; comissaoMax: string;
+  liquidoMin: string; liquidoMax: string;
 };
 
-export const FILTROS_IRPF_VAZIOS: FiltrosIrpf = { busca: "", responsavel: "", mes: "", situacao: "", honorario: "todos" };
+export const FILTROS_IRPF_VAZIOS: FiltrosIrpf = {
+  busca: "", cliente: "", responsavel: "", mes: "", situacao: "", honorario: "todos",
+  valorMin: "", valorMax: "", percentualMin: "", percentualMax: "",
+  comissaoMin: "", comissaoMax: "", liquidoMin: "", liquidoMax: "",
+};
 
 const normalizar = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLocaleLowerCase("pt-BR");
 const mesRotulo = (k: string | null) => k ? formatarMes(Number(k.slice(0, 4)), Number(k.slice(5, 7))) : "Sem mês";
 
-/** Filtros da lista de IRPF; responsável e situação usam valores especiais para localizar campos vazios. */
-export function filtrarClientesIrpf(todos: Provisao[], f: FiltrosIrpf): Provisao[] {
-  const busca = normalizar(f.busca);
+const dentroIntervalo = (valor: number, min: string, max: string) => {
+  const menor = min.trim() ? paraNumero(min) : null, maior = max.trim() ? paraNumero(max) : null;
+  return (menor == null || valor >= menor) && (maior == null || valor <= maior);
+};
+
+/** Filtros dos cabeçalhos; os campos calculados usam exatamente a comissão e o líquido exibidos na tela e no PDF. */
+export function filtrarClientesIrpf(todos: Provisao[], f: FiltrosIrpf, provs: Provisao[] = todos): Provisao[] {
+  const busca = normalizar(f.busca), cliente = normalizar(f.cliente);
   return todos.filter((p) => {
     if (busca && !normalizar(`${p.descricao} ${p.comissionado ?? ""} ${p.processo ?? ""}`).includes(busca)) return false;
+    if (cliente && !normalizar(p.descricao).includes(cliente)) return false;
     if (f.responsavel === SEM_RESPONSAVEL && p.comissionado?.trim()) return false;
     if (f.responsavel && f.responsavel !== SEM_RESPONSAVEL && !mesmoNome(p.comissionado, f.responsavel)) return false;
     if (f.mes && p.inicio !== f.mes) return false;
@@ -30,17 +46,25 @@ export function filtrarClientesIrpf(todos: Provisao[], f: FiltrosIrpf): Provisao
     if (f.situacao && f.situacao !== SEM_SITUACAO && !mesmoNome(p.processo, f.situacao)) return false;
     if (f.honorario === "com" && Number(p.valor) <= 0) return false;
     if (f.honorario === "sem" && Number(p.valor) !== 0) return false;
+    if (!dentroIntervalo(Number(p.valor), f.valorMin, f.valorMax)) return false;
+    if (!dentroIntervalo(percentualIrpf(p, provs), f.percentualMin, f.percentualMax)) return false;
+    if (!dentroIntervalo(custoServico(p, provs), f.comissaoMin, f.comissaoMax)) return false;
+    if (!dentroIntervalo(liquidoServico(p, provs), f.liquidoMin, f.liquidoMax)) return false;
     return true;
   });
 }
 
 export function descricaoFiltrosIrpf(f: FiltrosIrpf): string {
+  const intervalo = (rotulo: string, min: string, max: string) => min || max ? `${rotulo}: ${min || "sem mínimo"} até ${max || "sem máximo"}` : "";
   const partes = [
     f.busca.trim() ? `Busca: ${f.busca.trim()}` : "",
+    f.cliente.trim() ? `Cliente: ${f.cliente.trim()}` : "",
     f.responsavel === SEM_RESPONSAVEL ? "Sem responsável" : f.responsavel ? `Responsável: ${f.responsavel}` : "",
     f.mes ? `Mês: ${mesRotulo(f.mes)}` : "",
     f.situacao === SEM_SITUACAO ? "Sem situação" : f.situacao ? `Situação: ${f.situacao}` : "",
     f.honorario === "com" ? "Somente com honorário" : f.honorario === "sem" ? "Somente sem honorário" : "",
+    intervalo("Valor", f.valorMin, f.valorMax), intervalo("% comissão", f.percentualMin, f.percentualMax),
+    intervalo("Comissão", f.comissaoMin, f.comissaoMax), intervalo("Líquido", f.liquidoMin, f.liquidoMax),
   ].filter(Boolean);
   return partes.length ? partes.join(" · ") : "Todos os clientes, sem filtros";
 }
