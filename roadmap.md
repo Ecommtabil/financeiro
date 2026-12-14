@@ -60,5 +60,5 @@
 
 - [x] Menu Provisões: pessoal (férias + 1/3, 13º, multa FGTS), outras provisões, serviços variáveis e botão para incluir na DRE.
 - [x] Ajustar o cadastro e a importação de IRPF ao modelo em Excel enviado pelo usuário.
-- [ ] Adicionar filtros combinados e alterações em lote ao cadastro de IRPF.
-- [ ] Gerar PDF da lista filtrada ou dos clientes selecionados e validar os downloads.
+- [x] Adicionar filtros combinados e alterações em lote ao cadastro de IRPF.
+- [x] Gerar PDF da lista filtrada ou dos clientes selecionados e validar os downloads.
