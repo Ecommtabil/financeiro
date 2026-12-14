@@ -16,7 +16,7 @@ import { paraNumero } from "@/lib/importacao";
 import { formatarBRL, formatarMes, formatarNumero } from "@/lib/format";
 import { ABAS_PROVISOES, abaProvisao } from "@/lib/navegacao";
 import {
-  ALIQUOTAS, custoServico, ehColaborador, lancamentosDRE, linhasProvisao, liquidoServico, mesmoNome, outraEhPositiva, percentualIrpf, regraColaborador,
+  ALIQUOTAS, custoServico, ehColaborador, funcionariosEscritorio, lancamentosDRE, linhasProvisao, liquidoServico, mesmoNome, outraEhPositiva, percentualIrpf, regraColaborador,
   type LinhaProvisao, type Provisao, type TipoServico,
 } from "@/lib/provisoes";
 import { useExcluirProvisao, useIncluirNoDRE, useProvisoes, useRetirarDoDRE, useSalvarProvisoes, type NovaProvisao } from "@/lib/provisoes-dados";
@@ -64,7 +64,7 @@ function Provisoes() {
     : colunas;
   const meses: Mes[] = mesesOperacionais(h).map((m) => ({ k: chaveMes(m), rotulo: formatarMes(m.ano, m.mes) }));
   const mesRef = cols[0]?.meses[0];
-  const equipe = [...new Set(sai.data.filter(ehColaborador).map((s) => s.descricao.trim()))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const equipe = funcionariosEscritorio(sai.data);
   const rotStatus = { fora: "Fora da DRE", emdia: "Na DRE, em dia", desatualizado: "Na DRE, desatualizado" }[lanc.status];
   const corStatus = { fora: "border-border text-muted-foreground", emdia: "border-positive/40 bg-positive/10 text-positive", desatualizado: "border-warning/40 bg-warning/10 text-warning" }[lanc.status];
 
@@ -311,8 +311,8 @@ function Outras({ provs, meses, salvar, excluir }: { provs: Provisao[]; meses: M
 /* ---------------- serviços variáveis ---------------- */
 const DEF: Record<TipoServico, { nome: string; cliente: string; novo: string; texto: string }> = {
   pericial: { nome: "cálculo pericial", cliente: "Cliente / processo", novo: "Adicionar cálculo", texto: "Cálculos periciais: valor cobrado, valor pago ao terceirista e líquido do escritório." },
-  societario: { nome: "ato societário", cliente: "Empresa", novo: "Adicionar ato", texto: "Alterações contratuais, aberturas e baixas feitas por comissionado de fora da equipe: valor cobrado, valor do terceirista e líquido do escritório." },
-  irpf: { nome: "declaração", cliente: "Cliente", novo: "Adicionar cliente", texto: "Declarações de imposto de renda pessoa física: honorário de cada cliente, quem da equipe faz e a comissão paga." },
+  societario: { nome: "ato societário", cliente: "Empresa", novo: "Adicionar ato", texto: "Alterações contratuais, aberturas e baixas feitas por pessoa de fora da equipe: valor cobrado, valor do terceirista e líquido do escritório. O nome é livre e editável." },
+  irpf: { nome: "declaração", cliente: "Cliente", novo: "Adicionar cliente", texto: "Declarações de imposto de renda pessoa física: honorário de cada cliente, funcionário do escritório responsável e comissão paga." },
 };
 const PROCESSOS = ["Abertura", "Alteração Contratual", "Baixa"];
 
@@ -373,9 +373,9 @@ function Servicos({ tipo, provs, meses, equipe, salvar, excluir, mesPadrao }: { 
       </div>
       {irpf ? (
         <section aria-label="Equipe e comissão" className="rounded-lg border bg-card px-4 py-3">
-          <h2 className="text-sm font-semibold">Equipe e % de comissão</h2>
-          <p className="mb-2 text-xs text-muted-foreground">O percentual de cada membro vale para os clientes dele, salvo quando o cliente tiver um percentual próprio.</p>
-          {equipe.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum colaborador cadastrado nas saídas do escritório.</p> : null}
+          <h2 className="text-sm font-semibold">Funcionários e % de comissão</h2>
+          <p className="mb-2 text-xs text-muted-foreground">Somente funcionários do escritório podem receber comissão. O percentual de cada um vale para os clientes dele, salvo quando o cliente tiver um percentual próprio.</p>
+          {equipe.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum funcionário cadastrado nas saídas do escritório com a categoria Funcionário.</p> : null}
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             {equipe.map((nome) => {
               const eq = pctEquipe(nome);
@@ -472,7 +472,7 @@ function Servicos({ tipo, provs, meses, equipe, salvar, excluir, mesPadrao }: { 
                 ) : (
                   <>
                     <td className={`${td} text-right`}><Num rotulo={`Valor do terceirista da linha ${n}`} valor={Number(p.valor_terceiro)} onSalvar={(v) => salvar([{ id: p.id, tipo: p.tipo, valor_terceiro: v ?? 0 }])} /></td>
-                    <td className={td}><Txt rotulo={`${tipo === "societario" ? "Comissionado" : "Terceirista"} da linha ${n}`} valor={p.comissionado ?? ""} placeholder="Nome" largura="w-44" onSalvar={(v) => salvar([{ id: p.id, tipo: p.tipo, comissionado: v || null }])} /></td>
+                    <td className={td}><Txt rotulo={`${tipo === "societario" ? "Comissionado" : "Terceirista"} da linha ${n}`} valor={p.comissionado ?? ""} placeholder="Nome da pessoa, mesmo fora da equipe" largura="w-44" onSalvar={(v) => salvar([{ id: p.id, tipo: p.tipo, comissionado: v || null }])} /></td>
                   </>
                 )}
                 <td className={`${tdN} font-medium`}>{formatarNumero(liquidoServico(p, provs))}</td>

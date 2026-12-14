@@ -17,6 +17,23 @@ const nk = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(
 export const mesmoNome = (a: string | null | undefined, b: string | null | undefined) => nk(a) === nk(b);
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
+/** No IRPF, os comissionados são somente funcionários do escritório cadastrados nas saídas. */
+export const ehFuncionarioEscritorio = (s: Saida) =>
+  destinoSaida(s) === "ESCRITORIO" && s.origem !== ORIGEM_PROVISAO && nk(s.categoria).includes("FUNCIONARIO");
+
+export function funcionariosEscritorio(saidas: Saida[]): string[] {
+  const nomes = new Map<string, string>();
+  for (const s of saidas.filter(ehFuncionarioEscritorio)) {
+    const nome = s.descricao.trim();
+    if (nome && !nomes.has(nk(nome))) nomes.set(nk(nome), nome);
+  }
+  return [...nomes.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/** Devolve o nome já cadastrado, inclusive quando a planilha trouxe outra caixa ou acentuação. */
+export const funcionarioPeloNome = (nome: string, funcionarios: string[]) =>
+  funcionarios.find((f) => mesmoNome(f, nome)) ?? null;
+
 /** Custo de pessoal = saídas do escritório das categorias de funcionários, estagiários, sócios e terceiristas. */
 export const ehColaborador = (s: Saida) =>
   destinoSaida(s) === "ESCRITORIO" && s.origem !== ORIGEM_PROVISAO && /FUNCIONARIO|ESTAGI|SOCIO|TERCEI?RISTA|FOLHA|SALARIO|PRO-?LABORE/.test(nk(s.categoria));

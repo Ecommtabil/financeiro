@@ -64,3 +64,6 @@
 - [x] Gerar PDF da lista filtrada ou dos clientes selecionados e validar os downloads.
 - [x] Mover os filtros do IRPF para os cabeçalhos de todas as colunas.
 - [x] Validar filtros de texto, opções e intervalos numéricos na tela e no PDF.
+- [x] Restringir somente os responsáveis do IRPF a funcionários do escritório, sem apagar atribuições antigas.
+- [x] Manter nome livre e editável nos cálculos periciais e atos societários.
+- [x] Validar seleção, edição em lote e importação do IRPF com a nova regra.

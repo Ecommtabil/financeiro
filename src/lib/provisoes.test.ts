@@ -3,7 +3,8 @@ import { calcularHorizonte } from "./horizonte";
 import { totaisDoMes } from "./calc";
 import type { Config } from "./config";
 import type { Entrada, Saida } from "./dados";
-import { CAT_OUTRAS, CAT_PESSOAL, lancamentosDRE, linhasProvisao, liquidoServico, type Provisao } from "./provisoes";
+import { CAT_OUTRAS, CAT_PESSOAL, ehFuncionarioEscritorio, funcionarioPeloNome, funcionariosEscritorio, lancamentosDRE, linhasProvisao, liquidoServico, type Provisao } from "./provisoes";
+import { defDe, type Ctx } from "./importador";
 
 const h = calcularHorizonte("2026-09-30", 6, true);
 const cfg = { reajuste_mes: 1, indice_padrao_entradas: 0, indice_padrao_saidas: 0, regras_item: {}, regras_categoria: {}, premissas: {}, dre_map: {} } as Config;
@@ -80,5 +81,39 @@ describe("provisões", () => {
     expect(totaisDoMes({ ano: 2028, mes: 6 }, { entradas: novasE, saidas: [], pessoais: [] }, c, h).E).toBe(0);
     expect(lancamentosDRE(ls, c, h, { saidas: [...saidas, ...novasS], entradas: novasE }).status).toBe("emdia");
     expect(lancamentosDRE(linhasProvisao([], saidas, c, h), c, h, { saidas: [...saidas, ...novasS], entradas: novasE }).status).toBe("desatualizado");
+  });
+  it("oferece no IRPF somente funcionários do escritório", () => {
+    const lista = [
+      saida("f1", "Arthur", "Funcionário", 3600),
+      saida("f2", "arthur", "Funcionários", 3600),
+      saida("e", "Elaine", "Estagiário", 1200),
+      saida("s", "Sócio", "Sócio", 5000),
+      saida("t", "Terceiro", "Terceirista", 800),
+      { ...saida("p", "Funcionário da casa", "Funcionário", 1000), destino: "PESSOAL" },
+      { ...saida("g", "Provisão de Arthur", "Funcionário", 100), origem: "provisao" },
+    ] as Saida[];
+    expect(funcionariosEscritorio(lista)).toEqual(["Arthur"]);
+    expect(ehFuncionarioEscritorio(lista[0]!)).toBe(true);
+    expect(ehFuncionarioEscritorio(lista[2]!)).toBe(false);
+    expect(funcionarioPeloNome("ARTHUR", ["Arthur"])).toBe("Arthur");
+    expect(funcionarioPeloNome("Elaine", ["Arthur"])).toBeNull();
+  });
+  it("valida o responsável do IRPF na planilha, mas mantém nome livre nos demais serviços", () => {
+    const c = { cfg, h, saidas: [saidas[0]!], entradas: [], pessoais: [], saldos: [], baixas: [], investimentos: [], bens: [], dividas: [], carteira: [], provisoes: [] } as Ctx;
+    const irpf = defDe("irpf").ler([
+      ["NOME", "VALOR", "RESPONSAVEL"],
+      ["Cliente A", 500, "arthur"],
+      ["Cliente B", 600, "Pessoa Externa"],
+    ], c);
+    expect(irpf.linhas[0]?.[3]).toBe("Arthur");
+    expect(irpf.linhas[1]?.[3]).toBe("");
+    expect(irpf.avisos.some((a) => a.includes("Pessoa Externa"))).toBe(true);
+    const societario = defDe("provisoes").ler([
+      ["TIPO", "DESCRICAO", "PROCESSO", "MES", "VALOR", "VALOR TERCEIRISTA", "COMISSIONADO"],
+      ["SOCIETARIO", "Empresa X", "Abertura", "04/2027", 1500, 600, "Pessoa Externa"],
+    ], c);
+    expect(societario.linhas[0]?.[6]).toBe("Pessoa Externa");
+    const backup = defDe("irpf").ler([["NOME", "VALOR", "RESPONSAVEL"], ["Cliente antigo", 500, "Pessoa Externa"]], { ...c, restaurandoBackup: true });
+    expect(backup.linhas[0]?.[3]).toBe("Pessoa Externa");
   });
 });
