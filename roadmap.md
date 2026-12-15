@@ -68,5 +68,5 @@
 - [x] Manter nome livre e editável nos cálculos periciais e atos societários.
 - [x] Validar seleção, edição em lote e importação do IRPF com a nova regra.
 
-- [ ] Permitir ajustes mensais nas provisões de pessoal e outras provisões, incluindo planilha.
-- [ ] Validar persistência por mês e valores no relatório e na DRE.
+- [x] Permitir ajustes mensais nas provisões de pessoal e outras provisões, incluindo planilha.
+- [x] Validar persistência por mês e valores no relatório e na DRE.
