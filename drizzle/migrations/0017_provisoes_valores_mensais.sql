@@ -1,0 +1,2 @@
+ALTER TABLE public.provisoes ADD COLUMN valores_mensais jsonb NOT NULL DEFAULT '{}'::jsonb;
+COMMENT ON COLUMN public.provisoes.valores_mensais IS 'Ajustes por mês YYYY-MM: ferias, decimo, fgts ou valor; ausente mantém o cálculo ou valor padrão.';

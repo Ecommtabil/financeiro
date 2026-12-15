@@ -43,3 +43,5 @@
 - Keep select-list definitions, casing and rename helpers in `src/lib/listas.ts` (screen `/listas`); DB triggers apply the same casing.
 - Provisions are computed in `src/lib/provisoes.ts` and reach the DRE only as office saídas/entradas with origem `provisao` (hidden in Cadastro and Reajustes), so every statement uses the shared calculation.
 - Provision reports group `movimentosProvisao` (the detail rows behind `linhasProvisao`) through `src/lib/relatorio-provisoes.ts`, so report totals always equal what goes to the DRE.
+
+- Store provision month overrides in `provisoes.valores_mensais`; apply them in `movimentosProvisao` after grouping employee costs, so month edits, reports and DRE share values without duplicating overrides.

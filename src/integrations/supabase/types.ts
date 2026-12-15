@@ -443,6 +443,7 @@ export type Database = {
           valor_ferias: number | null
           valor_fgts: number | null
           valor_terceiro: number
+          valores_mensais: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
@@ -465,6 +466,7 @@ export type Database = {
           valor_ferias?: number | null
           valor_fgts?: number | null
           valor_terceiro?: number
+          valores_mensais?: NonNullable<Json>
         }
         Update: {
           comissionado?: string | null
@@ -486,6 +488,7 @@ export type Database = {
           valor_ferias?: number | null
           valor_fgts?: number | null
           valor_terceiro?: number
+          valores_mensais?: NonNullable<Json>
         }
         Relationships: []
       }

@@ -3,7 +3,7 @@ import { calcularHorizonte } from "./horizonte";
 import { totaisDoMes } from "./calc";
 import type { Config } from "./config";
 import type { Entrada, Saida } from "./dados";
-import { CAT_OUTRAS, CAT_PESSOAL, ehFuncionarioEscritorio, funcionarioPeloNome, funcionariosEscritorio, lancamentosDRE, linhasProvisao, liquidoServico, type Provisao } from "./provisoes";
+import { ajustarMes, ajustesMensais, CAT_OUTRAS, CAT_PESSOAL, ehFuncionarioEscritorio, funcionarioPeloNome, funcionariosEscritorio, lancamentosDRE, linhasProvisao, liquidoServico, type Provisao } from "./provisoes";
 import { defDe, type Ctx } from "./importador";
 
 const h = calcularHorizonte("2026-09-30", 6, true);
@@ -81,6 +81,48 @@ describe("provisões", () => {
     expect(totaisDoMes({ ano: 2028, mes: 6 }, { entradas: novasE, saidas: [], pessoais: [] }, c, h).E).toBe(0);
     expect(lancamentosDRE(ls, c, h, { saidas: [...saidas, ...novasS], entradas: novasE }).status).toBe("emdia");
     expect(lancamentosDRE(linhasProvisao([], saidas, c, h), c, h, { saidas: [...saidas, ...novasS], entradas: novasE }).status).toBe("desatualizado");
+  });
+  it("ajusta férias, 13º e FGTS somente no mês escolhido, incluindo zero", () => {
+    const p = prov({ tipo: "pessoal", descricao: "Arthur", valores_mensais: { "2027-03": { ferias: 550, decimo: 0, fgts: 80 }, "2028-04": { ferias: 700 } } });
+    const ls = linhasProvisao([p], saidas, cfg, h);
+    expect(valor(ls, "Férias + 1/3 · Arthur")).toBe(550);
+    expect(valor(ls, "13º Salário · Arthur")).toBeUndefined();
+    expect(valor(ls, "Multa FGTS 40% · Arthur")).toBe(80);
+    expect(valor(ls, "Férias + 1/3 · Arthur", "2027-02")).toBeCloseTo(400);
+    expect(valor(ls, "Férias + 1/3 · Arthur", "2028-04")).toBe(700);
+    const removido = { ...p, valores_mensais: ajustarMes(p, K, "ferias", null) };
+    expect(valor(linhasProvisao([removido], saidas, cfg, h), "Férias + 1/3 · Arthur")).toBeCloseTo(400);
+    expect(ajustesMensais(removido)[K]?.fgts).toBe(80);
+  });
+  it("soma os custos do mesmo colaborador antes de aplicar um valor mensal único", () => {
+    const custos = [saida("1", "Arthur", "Funcionário", 3000), saida("2", "Arthur", "Funcionário", 600)];
+    const p = prov({ tipo: "pessoal", descricao: "Arthur", valores_mensais: { "2027-03": { ferias: 550 } } });
+    expect(valor(linhasProvisao([p], custos, cfg, h), "Férias + 1/3 · Arthur")).toBe(550);
+    expect(valor(linhasProvisao([p], custos, cfg, h), "Férias + 1/3 · Arthur", "2027-02")).toBeCloseTo(400);
+  });
+  it("varia outras provisões por mês, respeitando sinal, zero e vigência, e leva à DRE", () => {
+    const p = prov({ descricao: "Mensal", valor: -100, inicio: "2027-01", fim: "2027-04", valores_mensais: { "2027-02": { valor: 250 }, "2027-03": { valor: -300 }, "2027-04": { valor: 0 }, "2027-05": { valor: 900 } } });
+    const ls = linhasProvisao([p], [], cfg, h);
+    expect(ls.find((l) => l.lado === "S")?.valores["2027-01"]).toBe(100);
+    expect(ls.find((l) => l.lado === "E")?.valores["2027-02"]).toBe(250);
+    expect(ls.find((l) => l.lado === "S")?.valores[K]).toBe(300);
+    expect(ls.some((l) => l.valores["2027-04"] || l.valores["2027-05"])).toBe(false);
+    const l = lancamentosDRE(ls, cfg, h, { saidas: [], entradas: [] });
+    const ns = l.saidas.map((s, i) => ({ ...s.v, id: `s${i}` }) as unknown as Saida);
+    const ne = l.entradas.map((e, i) => ({ ...e.v, id: `e${i}` }) as unknown as Entrada);
+    expect(totaisDoMes({ ano: 2027, mes: 2 }, { entradas: ne, saidas: ns, pessoais: [] }, cfg, h).L).toBe(250);
+    expect(totaisDoMes({ ano: 2027, mes: 3 }, { entradas: ne, saidas: ns, pessoais: [] }, cfg, h).L).toBe(-300);
+  });
+  it("exporta e lê ajustes mensais na planilha, com campos vazios para automático", () => {
+    const p = prov({ tipo: "pessoal", descricao: "Arthur", valores_mensais: { "2027-03": { ferias: 550, decimo: 0 } } });
+    const c = { cfg, h, saidas, provisoes: [p] } as Ctx;
+    const d = defDe("provisoes_mensais"), rows = d.exportar(c);
+    const marco = rows.find((r) => r[1] === "Arthur" && r[2] === "03/2027");
+    expect(marco?.slice(3, 6)).toEqual([550, 0, ""]);
+    expect(rows.some((r) => r[2] === "12/2026")).toBe(false);
+    const previa = d.ler([rows[0] ?? [], ["PESSOAL", "Arthur", "03/2027", 600, 0, "", ""], ["PESSOAL", "Arthur", "04/2027", -1, "", "", ""]], c);
+    expect(previa.linhas).toHaveLength(1);
+    expect(previa.avisos).toHaveLength(1);
   });
   it("oferece no IRPF somente funcionários do escritório", () => {
     const lista = [

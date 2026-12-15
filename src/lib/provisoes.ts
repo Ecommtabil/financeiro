@@ -1,5 +1,5 @@
 /** Provisões: linhas calculadas (pessoal, outras, serviços variáveis) e os lançamentos que as levam à DRE. */
-import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+import type { Json, Tables, TablesInsert } from "@/integrations/supabase/types";
 import { chaveCatEntrada, chaveCatSaida, chaveMes, destinoSaida, fator, regraDo, valorSaidaProjetado } from "./calc";
 import type { Config } from "./config";
 import type { Entrada, Saida } from "./dados";
@@ -62,6 +62,31 @@ export const liquidoServico = (p: Provisao, provs: Provisao[]) => Number(p.valor
 export const outraEhPositiva = (p: Pick<Provisao, "valor" | "processo">) =>
   Number(p.valor) > 0 || (Number(p.valor) === 0 && p.processo === "positiva");
 
+export type CampoMensal = "ferias" | "decimo" | "fgts" | "valor";
+export type AjustesMensais = Record<string, Partial<Record<CampoMensal, number>>>;
+export function ajustesMensais(p: Pick<Provisao, "valores_mensais"> | undefined): AjustesMensais {
+  const bruto = p?.valores_mensais;
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
+  const resultado: AjustesMensais = {};
+  for (const [mes, valores] of Object.entries(bruto)) {
+    if (!/^\d{4}-\d{2}$/.test(mes) || !valores || typeof valores !== "object" || Array.isArray(valores)) continue;
+    for (const campo of ["ferias", "decimo", "fgts", "valor"] as const) {
+      const n = valores[campo];
+      if (typeof n === "number" && Number.isFinite(n)) resultado[mes] = { ...resultado[mes], [campo]: n };
+    }
+  }
+  return resultado;
+}
+export function ajustarMes(p: Pick<Provisao, "valores_mensais"> | undefined, mes: string, campo: CampoMensal, valor: number | null): NonNullable<Json> {
+  const ajustes = ajustesMensais(p), linha = { ...ajustes[mes] };
+  if (valor == null) delete linha[campo]; else linha[campo] = valor;
+  if (Object.keys(linha).length) ajustes[mes] = linha; else delete ajustes[mes];
+  return ajustes;
+}
+export function valorPessoalMes(p: Provisao | undefined, campo: "ferias" | "decimo" | "fgts", mes: string, custo: number): number {
+  return ajustesMensais(p)[mes]?.[campo] ?? p?.[`valor_${campo}`] ?? custo * ALIQUOTAS[campo];
+}
+
 export type LinhaProvisao = { chave: string; lado: "E" | "S"; grupo: "pessoal" | "outras" | "servicos"; nome: string; categoria: string; valores: Record<string, number> };
 export const ROTULO_PESSOAL = { ferias: "Férias + 1/3", decimo: "13º Salário", fgts: "Multa FGTS 40%" };
 export const chaveNome = nk;
@@ -72,25 +97,31 @@ export type MovimentoProvisao = Pick<LinhaProvisao, "lado" | "grupo" | "nome" | 
 export function movimentosProvisao(provs: Provisao[], saidas: Saida[], cfg: Config, h: Horizonte): MovimentoProvisao[] {
   const meses = mesesOperacionais(h), ops = new Set(meses.map(chaveMes)), movs: MovimentoProvisao[] = [];
   const soma = (m: MovimentoProvisao) => { if (m.valor) movs.push(m); };
-  for (const s of saidas.filter(ehColaborador)) {
-    const r = regraColaborador(s, provs);
-    const pes = (provisao: string, mes: string, valor: number) =>
-      soma({ lado: "S", grupo: "pessoal", nome: `${provisao} · ${s.descricao}`, categoria: CAT_PESSOAL, mes, valor, provisao, pessoa: s.descricao, item: s.descricao });
+  const colaboradores = new Map<string, Saida[]>();
+  for (const s of saidas.filter(ehColaborador)) colaboradores.set(nk(s.descricao), [...(colaboradores.get(nk(s.descricao)) ?? []), s]);
+  for (const grupo of colaboradores.values()) {
+    const s = grupo[0];
+    if (!s) continue;
+    const r = regraColaborador(s, provs), p = provs.find((x) => x.id === r.id);
     for (const m of meses) {
-      const custo = valorSaidaProjetado(s, m, cfg, h), k = chaveMes(m);
-      if (!custo) continue;
-      if (r.ferias) pes(ROTULO_PESSOAL.ferias, k, r.valor_ferias != null ? Number(r.valor_ferias) : custo * ALIQUOTAS.ferias);
-      if (r.decimo) pes(ROTULO_PESSOAL.decimo, k, r.valor_decimo != null ? Number(r.valor_decimo) : custo * ALIQUOTAS.decimo);
-      if (r.fgts) pes(ROTULO_PESSOAL.fgts, k, r.valor_fgts != null ? Number(r.valor_fgts) : custo * ALIQUOTAS.fgts);
+      const custo = grupo.reduce((t, x) => t + valorSaidaProjetado(x, m, cfg, h), 0), k = chaveMes(m);
+      for (const campo of ["ferias", "decimo", "fgts"] as const) {
+        if (!r[campo]) continue;
+        const valor = valorPessoalMes(p, campo, k, custo);
+        if (!custo && ajustesMensais(p)[k]?.[campo] == null) continue;
+        const provisao = ROTULO_PESSOAL[campo];
+        soma({ lado: "S", grupo: "pessoal", nome: `${provisao} · ${s.descricao}`, categoria: CAT_PESSOAL, mes: k, valor, provisao, pessoa: s.descricao, item: s.descricao });
+      }
     }
   }
   for (const p of provs) {
     if (p.tipo === "outra") {
-      const v = Number(p.valor);
-      if (!v) continue;
+      const ajustes = ajustesMensais(p);
       const nome = p.descricao || "Outra provisão";
-      for (const k of ops) if ((!p.inicio || k >= p.inicio) && (!p.fim || k <= p.fim))
+      for (const k of ops) if ((!p.inicio || k >= p.inicio) && (!p.fim || k <= p.fim)) {
+        const v = ajustes[k]?.valor ?? Number(p.valor);
         soma({ lado: v > 0 ? "E" : "S", grupo: "outras", nome, categoria: CAT_OUTRAS, mes: k, valor: Math.abs(v), provisao: CAT_OUTRAS, pessoa: "", item: nome });
+      }
     } else if (p.tipo === "pericial" || p.tipo === "societario" || p.tipo === "irpf") {
       const k = p.inicio ?? "";
       if (!ops.has(k)) continue;
@@ -130,7 +161,7 @@ const iguais = (a: unknown, b: Record<string, number>) => {
  * O valor gravado é dividido pelo reajuste do mês, porque a provisão já parte de valores reajustados.
  */
 export function lancamentosDRE(linhas: LinhaProvisao[], cfg: Config, h: Horizonte, atuais: { saidas: Saida[]; entradas: Entrada[] }): LancamentosDRE {
-  const meses = mesesOperacionais(h), ultimo = meses.length ? chaveMes(meses[meses.length - 1]!) : null;
+  const meses = mesesOperacionais(h), final = meses.at(-1), ultimo = final ? chaveMes(final) : null;
   const sAt = atuais.saidas.filter((s) => s.origem === ORIGEM_PROVISAO), eAt = atuais.entradas.filter((e) => e.origem === ORIGEM_PROVISAO);
   const r: LancamentosDRE = { saidas: [], entradas: [], excluirSaidas: [], excluirEntradas: [], status: "fora" };
   const usadosS = new Set<string>(), usadosE = new Set<string>();

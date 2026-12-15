@@ -4,9 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables, TablesInsert } from "@/integrations/supabase/types";
 import type { Config } from "./config";
 import type { Entrada, EntradaPessoal, Saida } from "./dados";
-import { calcularHorizonte, type Horizonte } from "./horizonte";
+import { calcularHorizonte, mesesOperacionais, type Horizonte } from "./horizonte";
 import { formatarBRL, normalizarBanco, tituloCaso } from "./format";
-import { custoServico, funcionarioPeloNome, funcionariosEscritorio } from "./provisoes";
+import { ajustarMes, ajustesMensais, ehColaborador, mesmoNome, regraColaborador, custoServico, funcionarioPeloNome, funcionariosEscritorio } from "./provisoes";
 import { acharCabecalho, chaveMes, lerMes, lerPlanilha, norm, paraNumero } from "./importacao";
 import {
   CHAVE_CAT_PESSOAL, GRUPOS_DRE, chaveCatDRE, chaveCatEntrada, chaveCatSaida, destinoSaida, fator, grupoDRE, grupoPadraoDRE,
@@ -14,7 +14,7 @@ import {
   type Baixa, type Bem, type Divida, type GrupoDRE, type Investimento, type Regra, type Saldo,
 } from "./calc";
 
-export type TipoImp = "entradas" | "saidas" | "pessoais" | "saldos" | "baixas" | "reajustes" | "dre" | "investimentos" | "bens" | "dividas" | "carteira" | "provisoes" | "irpf";
+export type TipoImp = "entradas" | "saidas" | "pessoais" | "saldos" | "baixas" | "reajustes" | "dre" | "investimentos" | "bens" | "dividas" | "carteira" | "provisoes" | "provisoes_mensais" | "irpf";
 
 export type Ctx = {
   /** Na restauração, preserva inclusive responsáveis antigos que hoje não podem ser escolhidos. */
@@ -680,6 +680,57 @@ export const TIPOS: Def[] = [
           return `${itens.length} clientes de IRPF`;
         },
       };
+    },
+  },
+  {
+    id: "provisoes_mensais", titulo: "Ajustes mensais das provisões", aba: "PROVISOES_MENSAIS", chaves: ["TIPO", "DESCRICAO", "MES"], contagem: "ajustes mensais",
+    colunas: [["TIPO", "PESSOAL ou OUTRA"], ["DESCRICAO", "Nome cadastrado do colaborador ou da provisão"], ["MES", "Mês a ajustar, mm/aaaa, a partir do primeiro ano após a base"], ["FERIAS", "Valor de férias + 1/3 somente neste mês; vazio = padrão/automático"], ["DECIMO", "Valor de 13º somente neste mês; vazio = padrão/automático"], ["FGTS", "Multa FGTS somente neste mês; vazio = padrão/automático"], ["VALOR", "OUTRA: positivo = entrada, negativo = saída; zero zera o mês; vazio = padrão"]],
+    exportar: (c) => {
+      const nomes = [...new Set(c.saidas.filter(ehColaborador).map((x) => x.descricao))];
+      const itens = [...nomes.map((nome) => ({ tipo: "pessoal", descricao: nome, p: c.provisoes.find((p) => p.tipo === "pessoal" && mesmoNome(p.descricao, nome)) })), ...c.provisoes.filter((p) => p.tipo === "outra").map((p) => ({ tipo: p.tipo, descricao: p.descricao, p }))];
+      return [["TIPO", "DESCRICAO", "MES", "FERIAS", "DECIMO", "FGTS", "VALOR"], ...itens.flatMap((i) => mesesOperacionais(c.h).map((m) => {
+        const k = chaveMes(m.ano, m.mes), a = ajustesMensais(i.p)[k];
+        return [i.tipo.toUpperCase(), i.descricao, mmaaaa(k), a?.ferias ?? "", a?.decimo ?? "", a?.fgts ?? "", a?.valor ?? ""];
+      }))];
+    },
+    ler: (rows, c) => {
+      const h = acharCabecalho(rows, ["TIPO", "DESCRICAO", "MES"]), cab = (rows[h] ?? []).map(norm);
+      const ci = { tipo: cab.indexOf("TIPO"), descricao: cab.indexOf("DESCRICAO"), mes: cab.indexOf("MES") };
+      const meses = new Set(mesesOperacionais(c.h).map((m) => chaveMes(m.ano, m.mes)));
+      const patches = new Map<string, TablesInsert<"provisoes">>(), avisos: string[] = [], previa: unknown[][] = [];
+      for (const r of rows.slice(h + 1)) {
+        const descricao = txt(r, ci.descricao); if (!descricao) continue;
+        const tipo = norm(txt(r, ci.tipo)) === "PESSOAL" ? "pessoal" : norm(txt(r, ci.tipo)) === "OUTRA" ? "outra" : null;
+        const mes = mesDe(r[ci.mes], c.h.y0);
+        if (!tipo || !mes || !meses.has(mes)) { avisos.push(`${descricao}: tipo ou mês inválido.`); continue; }
+        const p = c.provisoes.find((p) => p.tipo === tipo && mesmoNome(p.descricao, descricao));
+        const colaborador = c.saidas.find((s) => ehColaborador(s) && mesmoNome(s.descricao, descricao));
+        if (!p && (tipo === "outra" || !colaborador)) { avisos.push(`${descricao}: não encontrado no cadastro.`); continue; }
+        const chave = `${tipo}|${norm(descricao)}`;
+        const { id: _id, ...regra } = colaborador ? regraColaborador(colaborador, c.provisoes) : { id: null };
+        const patch = patches.get(chave) ?? { ...(p ? { id: p.id } : regra), tipo, descricao: p?.descricao ?? colaborador?.descricao ?? descricao, valores_mensais: p?.valores_mensais ?? {} };
+        const campos = tipo === "pessoal" ? ["ferias", "decimo", "fgts"] as const : ["valor"] as const;
+        let invalido = false;
+        for (const campo of campos) {
+          const idx = cab.indexOf(campo.toUpperCase()); if (idx < 0) continue;
+          const bruto = txt(r, idx), n = num(r, idx);
+          if (bruto && (n == null || tipo === "pessoal" && n < 0)) { avisos.push(`${descricao}: valor inválido em ${campo}, ${mmaaaa(mes)}.`); invalido = true; break; }
+        }
+        if (invalido) continue;
+        for (const campo of campos) {
+          const idx = cab.indexOf(campo.toUpperCase()); if (idx < 0) continue;
+          patch.valores_mensais = ajustarMes({ valores_mensais: patch.valores_mensais ?? {} }, mes, campo, num(r, idx));
+        }
+        patches.set(chave, patch);
+        previa.push([tipo.toUpperCase(), descricao, mmaaaa(mes), ...["FERIAS", "DECIMO", "FGTS", "VALOR"].map((x) => txt(r, cab.indexOf(x)))]);
+      }
+      return { resumo: `${previa.length} meses · ${patches.size} provisões`, avisos, ...amostra(["Tipo", "Descrição", "Mês", "Férias", "13º", "FGTS", "Valor"], previa), aplicar: async () => {
+        for (const { id, ...patch } of patches.values()) {
+          const resultado = id ? await supabase.from("provisoes").update(patch).eq("id", id) : await supabase.from("provisoes").insert(patch);
+          if (resultado.error) throw resultado.error;
+        }
+        return `${previa.length} ajustes mensais`;
+      } };
     },
   },
 ];

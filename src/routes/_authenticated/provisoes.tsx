@@ -17,7 +17,7 @@ import { paraNumero } from "@/lib/importacao";
 import { formatarBRL, formatarMes, formatarNumero } from "@/lib/format";
 import { ABAS_PROVISOES, abaProvisao } from "@/lib/navegacao";
 import {
-  ALIQUOTAS, custoServico, ehColaborador, funcionariosEscritorio, lancamentosDRE, linhasProvisao, movimentosProvisao, liquidoServico, mesmoNome, outraEhPositiva, percentualIrpf, regraColaborador,
+  ajustarMes, ajustesMensais, valorPessoalMes, ALIQUOTAS, custoServico, ehColaborador, funcionariosEscritorio, lancamentosDRE, linhasProvisao, movimentosProvisao, liquidoServico, mesmoNome, outraEhPositiva, percentualIrpf, regraColaborador,
   type LinhaProvisao, type Provisao, type TipoServico,
 } from "@/lib/provisoes";
 import { useExcluirProvisao, useIncluirNoDRE, useProvisoes, useRetirarDoDRE, useSalvarProvisoes, type NovaProvisao } from "@/lib/provisoes-dados";
@@ -45,6 +45,7 @@ const th = "px-3 py-2 text-right font-medium", thE = "px-3 py-2 text-left font-m
 
 function Provisoes() {
   const { aba } = Route.useSearch();
+  const [mesEscolhido, setMesEscolhido] = useState<string | null>(null);
   const { horizonte: h, colunas, fase } = usePeriodo();
   const { data: cfg } = useConfig();
   const sai = useLista("saidas"), ent = useLista("entradas"), pro = useProvisoes();
@@ -66,6 +67,8 @@ function Provisoes() {
     : colunas;
   const meses: Mes[] = mesesOperacionais(h).map((m) => ({ k: chaveMes(m), rotulo: formatarMes(m.ano, m.mes) }));
   const mesRef = cols[0]?.meses[0];
+  const mesEdicao = mesEscolhido ?? (mesRef ? chaveMes(mesRef) : meses[0]?.k ?? "");
+  const mesCusto = mesesOperacionais(h).find((m) => chaveMes(m) === mesEdicao) ?? mesRef;
   const equipe = funcionariosEscritorio(sai.data);
   const rotStatus = { fora: "Fora da DRE", emdia: "Na DRE, em dia", desatualizado: "Na DRE, desatualizado" }[lanc.status];
   const corStatus = { fora: "border-border text-muted-foreground", emdia: "border-positive/40 bg-positive/10 text-positive", desatualizado: "border-warning/40 bg-warning/10 text-warning" }[lanc.status];
@@ -94,9 +97,17 @@ function Provisoes() {
         ))}
       </nav>
 
+      {aba === "pessoal" || aba === "outras" ? <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm font-medium">Mês das provisões
+          <select aria-label="Mês das provisões" value={mesEdicao} onChange={(e) => setMesEscolhido(e.target.value)} className="num h-9 rounded-md border bg-background px-3 text-sm">
+            <option value="padrao">Valores padrão</option>{meses.map((m) => <option key={m.k} value={m.k}>{m.rotulo}</option>)}
+          </select>
+        </label>
+        <LinkImportar tipo="provisoes_mensais" rotulo="Importar ajustes mensais" />
+      </div> : null}
       {aba === "resumo" ? <Resumo linhas={linhas} cols={cols} status={lanc.status} /> : null}
-      {aba === "pessoal" ? <Pessoal saidas={sai.data.filter(ehColaborador)} provs={provs} salvar={salvar} custo={(s) => (mesRef ? valorSaidaProjetado(s, mesRef, cfg, h) : 0)} rotMes={mesRef ? formatarMes(mesRef.ano, mesRef.mes) : ""} /> : null}
-      {aba === "outras" ? <Outras provs={provs} meses={meses} salvar={salvar} excluir={excluir} /> : null}
+      {aba === "pessoal" ? <Pessoal saidas={sai.data.filter(ehColaborador)} provs={provs} salvar={salvar} mes={mesEdicao} custo={(s) => (mesCusto ? valorSaidaProjetado(s, mesCusto, cfg, h) : 0)} rotMes={mesCusto ? formatarMes(mesCusto.ano, mesCusto.mes) : ""} /> : null}
+      {aba === "outras" ? <Outras provs={provs} mes={mesEdicao} meses={meses} salvar={salvar} excluir={excluir} /> : null}
       {aba === "periciais" ? <Servicos tipo="pericial" provs={provs} meses={meses} equipe={equipe} salvar={salvar} excluir={excluir} mesPadrao={mesRef ? chaveMes(mesRef) : meses[0]?.k} /> : null}
       {aba === "societarios" ? <Servicos tipo="societario" provs={provs} meses={meses} equipe={equipe} salvar={salvar} excluir={excluir} mesPadrao={mesRef ? chaveMes(mesRef) : meses[0]?.k} /> : null}
       {aba === "relatorio" ? <RelatorioProvisoes movs={movs} /> : null}
@@ -200,7 +211,7 @@ const TIPOS_PES = [
   { campo: "fgts", valor: "valor_fgts", rotulo: "Multa FGTS 40%", aliq: ALIQUOTAS.fgts },
 ] as const;
 
-function Pessoal({ saidas, provs, salvar, custo, rotMes }: { saidas: Saida[]; provs: Provisao[]; salvar: Salvar; custo: (s: Saida) => number; rotMes: string }) {
+function Pessoal({ saidas, provs, salvar, custo, rotMes, mes }: { mes: string; saidas: Saida[]; provs: Provisao[]; salvar: Salvar; custo: (s: Saida) => number; rotMes: string }) {
   const colab = saidas.filter((s, i) => saidas.findIndex((x) => mesmoNome(x.descricao, s.descricao)) === i).sort((a, b) => (a.categoria ?? "").localeCompare(b.categoria ?? "", "pt-BR") || a.descricao.localeCompare(b.descricao, "pt-BR"));
   const custoDe = (s: Saida) => saidas.filter((x) => mesmoNome(x.descricao, s.descricao)).reduce((t, x) => t + custo(x), 0);
   const linha = (s: Saida, patch: Partial<Provisao>): NovaProvisao => {
@@ -230,16 +241,17 @@ function Pessoal({ saidas, provs, salvar, custo, rotMes }: { saidas: Saida[]; pr
         <tbody>
           {colab.length === 0 ? <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Nenhuma saída do escritório nas categorias de pessoal. Cadastre os colaboradores em Cadastro › Saídas do escritório.</td></tr> : null}
           {colab.map((s) => {
-            const r = regraColaborador(s, provs), c = custoDe(s);
+            const r = regraColaborador(s, provs), c = custoDe(s), p = provs.find((x) => x.id === r.id);
             let total = 0;
             const celulas = TIPOS_PES.map((t) => {
-              const auto = c * t.aliq, v = r[t.valor] != null ? Number(r[t.valor]) : auto;
+              const mensal = ajustesMensais(p)[mes]?.[t.campo];
+              const auto = r[t.valor] ?? c * t.aliq, v = valorPessoalMes(p, t.campo, mes, c);
               if (r[t.campo] && c) total += v;
               return (
                 <td key={t.campo} className={td}>
                   <span className="flex items-center gap-2">
                     <input type="checkbox" aria-label={`${t.rotulo} de ${s.descricao}`} checked={r[t.campo]} onChange={() => salvar([linha(s, { [t.campo]: !r[t.campo] })])} />
-                    <Num rotulo={`Valor de ${t.rotulo} de ${s.descricao}`} valor={r[t.valor] == null ? null : Number(r[t.valor])} placeholder={formatarNumero(auto)} disabled={!r[t.campo]} onSalvar={(n) => salvar([linha(s, { [t.valor]: n })])} />
+                    <Num rotulo={`Valor de ${t.rotulo} de ${s.descricao}`} valor={mes === "padrao" ? r[t.valor] : mensal ?? null} placeholder={formatarNumero(auto)} disabled={!r[t.campo]} onSalvar={(n) => { if (n != null && n < 0) return void toast.error("A provisão de pessoal não pode ser negativa."); salvar([linha(s, mes === "padrao" ? { [t.valor]: n } : { valores_mensais: ajustarMes(p, mes, t.campo, n) })]); }} />
                   </span>
                 </td>
               );
@@ -274,7 +286,7 @@ function ValorOutra({ rotulo, valor, positiva, onSalvar }: { rotulo: string; val
   );
 }
 
-function Outras({ provs, meses, salvar, excluir }: { provs: Provisao[]; meses: Mes[]; salvar: Salvar; excluir: (id: string) => void }) {
+function Outras({ provs, meses, salvar, excluir, mes }: { mes: string; provs: Provisao[]; meses: Mes[]; salvar: Salvar; excluir: (id: string) => void }) {
   const itens = provs.filter((p) => p.tipo === "outra");
   return (
     <div className="space-y-3">
@@ -283,7 +295,7 @@ function Outras({ provs, meses, salvar, excluir }: { provs: Provisao[]; meses: M
         <Button size="sm" onClick={() => salvar([{ tipo: "outra", processo: "negativa" }])}><Plus className="size-4" />Adicionar provisão</Button>
       </div>
       <Tabela>
-        <Cab><th className={thE}>Descrição</th><th className={thE}>Tipo</th><th className={th}>Valor por mês</th><th className={thE}>Início</th><th className={thE}>Fim</th><th /></Cab>
+        <Cab><th className={thE}>Descrição</th><th className={thE}>Tipo</th><th className={th}>Valor padrão</th>{mes !== "padrao" ? <th className={th}>Valor em {meses.find((m) => m.k === mes)?.rotulo}</th> : null}<th className={thE}>Início</th><th className={thE}>Fim</th><th /></Cab>
         <tbody>
           {itens.length === 0 ? <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">Nenhuma outra provisão cadastrada.</td></tr> : null}
           {itens.map((p, i) => {
@@ -299,6 +311,7 @@ function Outras({ provs, meses, salvar, excluir }: { provs: Provisao[]; meses: M
                   </div>
                 </td>
                 <td className={`${td} text-right`}><ValorOutra rotulo={`Valor por mês da provisão ${i + 1}`} valor={val} positiva={pos} onSalvar={(v, novaPos) => salvar([{ id: p.id, tipo: p.tipo, valor: v, processo: novaPos ? "positiva" : "negativa" }])} /></td>
+                {mes !== "padrao" ? <td className={td}><Num rotulo={`Valor mensal da provisão ${i + 1}`} valor={ajustesMensais(p)[mes]?.valor ?? null} placeholder={formatarNumero(val)} onSalvar={(v) => salvar([{ id: p.id, tipo: p.tipo, valores_mensais: ajustarMes(p, mes, "valor", v) }])} /></td> : null}
                 <td className={td}><SelMes rotulo={`Início da provisão ${i + 1}`} valor={p.inicio} meses={meses} vazio="Desde o início" onSalvar={(k) => salvar([{ id: p.id, tipo: p.tipo, inicio: k }])} /></td>
                 <td className={td}><SelMes rotulo={`Fim da provisão ${i + 1}`} valor={p.fim} meses={meses} vazio="Sem fim" onSalvar={(k) => salvar([{ id: p.id, tipo: p.tipo, fim: k }])} /></td>
                 <td className={`${td} text-right`}><BotaoExcluir onConfirmar={() => excluir(p.id)} /></td>

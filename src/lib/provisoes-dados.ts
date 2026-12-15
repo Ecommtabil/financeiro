@@ -23,7 +23,7 @@ const completa = (p: NovaProvisao): TablesInsert<"provisoes"> => ({
   id: p.id ?? crypto.randomUUID(), tipo: p.tipo, descricao: p.descricao ?? "", processo: p.processo ?? null, inicio: p.inicio ?? null, fim: p.fim ?? null,
   valor: p.valor ?? 0, valor_terceiro: p.valor_terceiro ?? 0, comissionado: p.comissionado ?? null, percentual: p.percentual ?? null,
   ferias: p.ferias ?? true, decimo: p.decimo ?? true, fgts: p.fgts ?? true,
-  valor_ferias: p.valor_ferias ?? null, valor_decimo: p.valor_decimo ?? null, valor_fgts: p.valor_fgts ?? null, origem: p.origem ?? "manual",
+  valor_ferias: p.valor_ferias ?? null, valor_decimo: p.valor_decimo ?? null, valor_fgts: p.valor_fgts ?? null, origem: p.origem ?? "manual", valores_mensais: p.valores_mensais ?? {},
 });
 
 export function useSalvarProvisoes() {
@@ -34,7 +34,7 @@ export function useSalvarProvisoes() {
       void qc.cancelQueries({ queryKey: ["provisoes"] });
       const prev = qc.getQueryData<Provisao[]>(["provisoes"]);
       if (prev && linhas.some((l) => l.id)) {
-        const patches = new Map(linhas.filter((l) => l.id).map((l) => [l.id!, l]));
+        const patches = new Map(linhas.flatMap((l) => l.id ? [[l.id, l] as const] : []));
         qc.setQueryData<Provisao[]>(["provisoes"], prev.map((p) => (patches.has(p.id) ? { ...p, ...patches.get(p.id) } : p)));
       }
       return { prev };

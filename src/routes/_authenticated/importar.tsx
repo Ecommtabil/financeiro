@@ -39,6 +39,7 @@ const COMPORTA: Record<TipoImp, string> = {
   dividas: "Substitui a lista inteira.",
   carteira: "Substitui a lista inteira.",
   provisoes: "Substitui as provisões e serviços importados e mantém os cadastrados na tela.",
+  provisoes_mensais: "Atualiza somente os meses listados; os demais meses e cadastros são preservados.",
   irpf: "Substitui os clientes importados e mantém os cadastrados na tela.",
 };
 

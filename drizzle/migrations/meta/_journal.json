@@ -120,6 +120,13 @@
       "when": 1797274674327,
       "tag": "0016_origem_provisao",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797360793190,
+      "tag": "0017_provisoes_valores_mensais",
+      "breakpoints": true
     }
   ]
 }
