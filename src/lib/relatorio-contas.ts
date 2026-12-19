@@ -66,10 +66,26 @@ export function opcoesFiltroContas(linhas: LinhaConta[]) {
   const datas = new Map<string, string>();
   for (const l of linhas) datas.set(chaveDataConta(l), rotuloDataConta(l));
   return {
-    vencimentos: [...datas].sort(([a], [b]) => a.localeCompare(b)).map(([valor, rotulo]) => ({ valor, rotulo })),
+    vencimentos: [
+      ...unicas(linhas.map((l) => l.mes)).map((valor) => ({ valor, rotulo: `Mês inteiro · ${rotuloDataConta({ mes: valor, dia: null }).replace("Sem dia · ", "")}` })),
+      ...[...datas].sort(([a], [b]) => a.localeCompare(b)).map(([valor, rotulo]) => ({ valor, rotulo })),
+    ],
     bancos: unicas(linhas.flatMap((l) => l.banco ? [l.banco] : [])),
     grupos: unicas(linhas.map((l) => l.grupoNome)),
   };
+}
+
+/** Na visão por grupo, Total e Situação filtram o grupo exibido, não cada parcela. */
+export function filtrarContasPorGrupo<T extends LinhaConta>(linhas: T[], f: FiltrosContas): T[] {
+  const base = filtrarContas(linhas, { ...f, valorMin: "", valorMax: "", situacao: "" });
+  const grupos = new Map<string, T[]>();
+  for (const l of base) grupos.set(l.grupoNome, [...(grupos.get(l.grupoNome) ?? []), l]);
+  const aceitos = new Set([...grupos].filter(([, itens]) => {
+    const total = itens.reduce((s, l) => s + l.exibido, 0);
+    const situacao = itens.some((l) => l.situacao === "Vencido") ? "Vencido" : itens.every((l) => l.situacao === "Baixado") ? "Baixado" : "Em aberto";
+    return dentroIntervalo(total, f.valorMin, f.valorMax) && (!f.situacao || situacao === f.situacao);
+  }).map(([grupo]) => grupo));
+  return base.filter((l) => aceitos.has(l.grupoNome));
 }
 
 export function resumoContas(linhas: LinhaConta[]) {
@@ -110,7 +126,7 @@ export function descricaoFiltrosContas(f: FiltrosContas): string {
 }
 
 /** Gera o PDF com exatamente as linhas filtradas e o agrupamento visível na tela. */
-export async function gerarRelatorioContasPagar(linhas: LinhaConta[], modo: ModoRelatorioContas, periodo: string, filtros: FiltrosContas): Promise<Blob> {
+export async function gerarRelatorioContasPagar(linhas: LinhaConta[], modo: ModoRelatorioContas, periodo: string, filtros: FiltrosContas, lado: "pagar" | "receber" = "pagar"): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
@@ -119,11 +135,11 @@ export async function gerarRelatorioContasPagar(linhas: LinhaConta[], modo: Modo
   const paleta = { titulo: cor("--pdf-heading"), texto: cor("--pdf-text"), fundo: cor("--pdf-surface"), suave: cor("--pdf-muted") };
   const total = resumoContas(linhas);
 
-  doc.setProperties({ title: `Relatório de contas a pagar · ${ROTULO_MODO_CONTAS[modo]}`, subject: descricaoFiltrosContas(filtros), author: "Ecommtabil" });
+  doc.setProperties({ title: `Relatório de contas a ${lado} · ${ROTULO_MODO_CONTAS[modo]}`, subject: descricaoFiltrosContas(filtros), author: "Ecommtabil" });
   doc.setTextColor(paleta.titulo);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.text(`Contas a pagar · ${ROTULO_MODO_CONTAS[modo]}`, 36, 42);
+  doc.text(`Contas a ${lado} · ${ROTULO_MODO_CONTAS[modo]}`, 36, 42);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(paleta.texto);
@@ -135,7 +151,7 @@ export async function gerarRelatorioContasPagar(linhas: LinhaConta[], modo: Modo
   if (modo === "completo") {
     autoTable(doc, {
       startY: inicio,
-      head: [["Vencimento", "Despesa", "Categoria · pagamento", "Banco", "Destino", "Situação", "Valor (R$)"]],
+      head: [["Vencimento", lado === "receber" ? "Cliente" : "Despesa", lado === "receber" ? "Carteira · grupo" : "Categoria · pagamento", "Banco", "Destino", "Situação", "Valor (R$)"]],
       body: linhas.map((l) => [rotuloDataConta(l), l.nome, l.detalhe || "—", l.banco ?? "—", l.destino === "ESCRITORIO" ? "Escritório" : "Pessoal", l.situacao, formatarNumero(l.exibido)]),
       foot: [[`Total: ${total.quantidade} ${total.quantidade === 1 ? "conta" : "contas"}`, "", "", "", "", "", formatarNumero(total.total)]],
       showFoot: "lastPage",
@@ -151,7 +167,7 @@ export async function gerarRelatorioContasPagar(linhas: LinhaConta[], modo: Modo
     const grupos = agruparContasPagar(linhas, modo);
     autoTable(doc, {
       startY: inicio,
-      head: [[modo === "data" ? "Data" : "Categoria", "Contas", "Em aberto (R$)", "Vencidas (R$)", "Baixadas (R$)", "Total (R$)"]],
+      head: [[modo === "data" ? "Data" : lado === "receber" ? "Grupo / categoria" : "Categoria", "Contas", "Em aberto (R$)", "Vencidas (R$)", "Baixadas (R$)", "Total (R$)"]],
       body: grupos.map((g) => [g.rotulo, String(g.quantidade), formatarNumero(g.aberto), formatarNumero(g.vencido), formatarNumero(g.baixado), formatarNumero(g.total)]),
       foot: [["Total", String(total.quantidade), formatarNumero(total.aberto), formatarNumero(total.vencido), formatarNumero(total.baixado), formatarNumero(total.total)]],
       showFoot: "lastPage",

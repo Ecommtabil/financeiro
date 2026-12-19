@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  FILTROS_CONTAS_VAZIOS, SEM_BANCO, agruparContasPagar, filtrarContas, opcoesFiltroContas, resumoContas,
+  FILTROS_CONTAS_VAZIOS, SEM_BANCO, agruparContasPagar, filtrarContas, filtrarContasPorGrupo, opcoesFiltroContas, resumoContas,
   type FiltrosContas, type LinhaConta,
 } from "./relatorio-contas";
 
@@ -34,13 +34,33 @@ describe("filtros das colunas de contas", () => {
   it("filtra o mês inteiro quando a seleção vem de um relatório agrupado", () => {
     expect(filtrarContas(linhas, { ...FILTROS_CONTAS_VAZIOS, vencimento: "2027-02" }).map((l) => l.id)).toEqual(["3", "4"]);
   });
+
+  it("filtra o total do grupo em vez do valor de cada conta", () => {
+    const filtradas = filtrarContasPorGrupo(linhas, { ...FILTROS_CONTAS_VAZIOS, valorMin: "400", valorMax: "400" });
+    expect(filtradas.map((l) => l.id)).toEqual(["2", "3"]);
+    expect(resumoContas(filtradas).total).toBe(400);
+  });
+
+  it("filtra pela situação exibida do grupo sem remover suas parcelas", () => {
+    expect(filtrarContasPorGrupo(linhas, { ...FILTROS_CONTAS_VAZIOS, situacao: "Vencido" }).map((l) => l.id)).toEqual(["2", "3"]);
+  });
+
+  it("aceita valores em reais e retorna vazio quando não há correspondência", () => {
+    expect(filtrarContas(linhas, { ...FILTROS_CONTAS_VAZIOS, valorMin: "R$ 1.000,00", valorMax: "1.000,00" }).map((l) => l.id)).toEqual(["1"]);
+    expect(filtrarContas(linhas, { ...FILTROS_CONTAS_VAZIOS, nome: "inexistente" })).toEqual([]);
+  });
 });
 
 describe("relatório de contas a pagar", () => {
+  it("usa os mesmos agrupamentos e totais para contas a receber", () => {
+    const receber = linhas.map((l) => ({ ...l, tipo: "entrada" as const }));
+    expect(agruparContasPagar(receber, "categoria").reduce((s, g) => s + g.total, 0)).toBe(1900);
+    expect(agruparContasPagar(receber, "data")).toHaveLength(4);
+  });
   it("organiza por data com subtotais por situação", () => {
     const grupos = agruparContasPagar(linhas, "data");
     expect(grupos.map((g) => g.rotulo)).toEqual(["05/01/2027", "10/01/2027", "10/02/2027", "15/02/2027"]);
-    expect(opcoesFiltroContas(linhas).vencimentos.map((o) => o.rotulo)).toEqual(["05/01/2027", "10/01/2027", "10/02/2027", "15/02/2027"]);
+    expect(opcoesFiltroContas(linhas).vencimentos.map((o) => o.rotulo)).toEqual(["Mês inteiro · Jan/27", "Mês inteiro · Fev/27", "05/01/2027", "10/01/2027", "10/02/2027", "15/02/2027"]);
     expect(grupos[1]).toMatchObject({ quantidade: 1, vencido: 250, total: 250 });
   });
 

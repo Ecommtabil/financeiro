@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { Button } from "@/components/ui/button";
 import {
-  FILTROS_CONTAS_VAZIOS, SEM_BANCO, filtrarContas, opcoesFiltroContas,
+  FILTROS_CONTAS_VAZIOS, SEM_BANCO, filtrarContas, filtrarContasPorGrupo, opcoesFiltroContas,
   type FiltrosContas, type LinhaConta, type ModoRelatorioContas,
 } from "@/lib/relatorio-contas";
 import { cn } from "@/lib/utils";
@@ -82,6 +82,12 @@ function Contas() {
   const limparFiltros = () => {
     void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, ...FILTROS_CONTAS_VAZIOS }) });
   };
+  const limparValores = () => {
+    void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, valorMin: "", valorMax: "" }) });
+  };
+  const limparDetalhe = () => {
+    void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, grupo: "", detalhe: "" }) });
+  };
   const mudarLado = (novo: "receber" | "pagar") => {
     setLado(novo);
     limparFiltros();
@@ -119,7 +125,8 @@ function Contas() {
       .sort((a, b) => a.mes.localeCompare(b.mes) || (a.dia ?? 99) - (b.dia ?? 99) || a.nome.localeCompare(b.nome, "pt-BR"));
   }, [h, cfg, ent.data, sai.data, pes.data, baixas.data, de, ate, lado, destino]);
 
-  const linhas = useMemo(() => filtrarContas(linhasBase, filtros), [linhasBase, search.vencimento, search.nome, search.detalhe, search.grupo, search.banco, search.destino, search.situacao, search.valorMin, search.valorMax]);
+  const vistaEf = lado === "receber" ? vista : "venc";
+  const linhas = useMemo(() => vistaEf === "grupo" ? filtrarContasPorGrupo(linhasBase, filtros) : filtrarContas(linhasBase, filtros), [linhasBase, filtros, vistaEf]);
   if (!h || !cfg) return <div className="px-6 py-8 text-muted-foreground lg:px-10">Carregando…</div>;
 
   const soma = (f: (l: Linha) => boolean) => linhas.filter(f).reduce((t, l) => t + l.exibido, 0);
@@ -130,7 +137,6 @@ function Contas() {
   const selLinhas = linhas.filter((l) => selecao.has(chaveLinha(l)));
   const abertas = selLinhas.filter((l) => !l.baixaId);
   const baixadas = selLinhas.flatMap((l) => (l.baixaId ? [l.baixaId] : []));
-  const vistaEf = lado === "receber" ? vista : "venc";
   const sel = "rounded-md border bg-card px-2 py-1.5 text-sm text-foreground";
   const toggle = (ativo: boolean) => cn("rounded px-3 py-1.5 text-sm font-medium", ativo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground");
   const temFiltros = Object.values(filtros).some(Boolean);
@@ -144,15 +150,15 @@ function Contas() {
         </div>
         {lado === "receber" && (
           <div className="flex rounded-md border bg-card p-0.5">
-            <button className={toggle(vista === "venc")} onClick={() => setVista("venc")}>Por vencimento</button>
-            <button className={toggle(vista === "grupo")} onClick={() => setVista("grupo")}>Por grupo</button>
+            <button className={toggle(vista === "venc")} onClick={() => { setVista("venc"); limparFiltros(); }}>Por vencimento</button>
+            <button className={toggle(vista === "grupo")} onClick={() => { setVista("grupo"); limparFiltros(); }}>Por grupo</button>
           </div>
         )}
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs text-muted-foreground">De<br />
-          <select aria-label="Mês inicial" className={sel} value={de} onChange={(e) => setDe(e.target.value)}>{chaves.map((k) => <option key={k} value={k}>{rotMes(k)}</option>)}</select></label>
+          <select aria-label="Mês inicial" className={sel} value={de} onChange={(e) => { const novo = e.target.value; setDe(novo); if (novo > ate) setAte(novo); }}>{chaves.map((k) => <option key={k} value={k}>{rotMes(k)}</option>)}</select></label>
         <label className="text-xs text-muted-foreground">Até<br />
           <select aria-label="Mês final" className={sel} value={ate} onChange={(e) => setAte(e.target.value)}>{chaves.filter((k) => k >= de).map((k) => <option key={k} value={k}>{rotMes(k)}</option>)}</select></label>
         <span className="pb-2 text-sm text-muted-foreground">{linhas.length} de {linhasBase.length} contas · filtros nos cabeçalhos das colunas</span>
@@ -168,6 +174,8 @@ function Contas() {
         ))}
       </div>
 
+      <RelatorioContasPagar key={lado} lado={lado} linhas={linhas} periodo={`${rotMes(de)} a ${rotMes(ate)}`} filtros={filtros} modo={modoRelatorio} onModo={(relatorio) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, relatorio }) })} />
+
       {vistaEf === "venc" && selLinhas.length > 0 && (
         <div className="surface-card flex flex-wrap items-center gap-3 p-3">
           <span className="text-sm font-medium">{selLinhas.length} selecionada(s) · <span className="num">{formatarBRL(selLinhas.reduce((t, l) => t + l.exibido, 0))}</span></span>
@@ -181,18 +189,14 @@ function Contas() {
         </div>
       )}
 
-      {linhas.length === 0 ? (
-        <div className="surface-card p-8 text-center text-muted-foreground">Nenhuma conta neste período com esses filtros.</div>
-      ) : vistaEf === "venc" ? <PorVencimento linhas={linhas} todasLinhas={linhasBase} lado={lado} selecao={selecao} setSelecao={setSelecao} filtros={filtros} mudarFiltro={mudarFiltro} /> : <PorGrupo linhas={linhas} todasLinhas={linhasBase} filtros={filtros} mudarFiltro={mudarFiltro} />}
-
-      {lado === "pagar" ? <RelatorioContasPagar linhas={linhas} periodo={`${rotMes(de)} a ${rotMes(ate)}`} filtros={filtros} modo={modoRelatorio} onModo={(relatorio) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, relatorio }) })} /> : null}
+      {vistaEf === "venc" ? <PorVencimento linhas={linhas} todasLinhas={linhasBase} lado={lado} selecao={selecao} setSelecao={setSelecao} filtros={filtros} mudarFiltro={mudarFiltro} limparValores={limparValores} limparDetalhe={limparDetalhe} /> : <PorGrupo linhas={linhas} todasLinhas={linhasBase} filtros={filtros} mudarFiltro={mudarFiltro} limparValores={limparValores} />}
     </div>
   );
 }
 
-type PropsFiltros = { filtros: FiltrosContas; mudarFiltro: MudarFiltro; todasLinhas: Linha[] };
+type PropsFiltros = { filtros: FiltrosContas; mudarFiltro: MudarFiltro; todasLinhas: Linha[]; limparValores: () => void };
 
-function PorVencimento({ linhas, todasLinhas, lado, selecao, setSelecao, filtros, mudarFiltro }: { linhas: Linha[]; lado: "receber" | "pagar"; selecao: Set<string>; setSelecao: (s: Set<string>) => void } & PropsFiltros) {
+function PorVencimento({ linhas, todasLinhas, lado, selecao, setSelecao, filtros, mudarFiltro, limparValores, limparDetalhe }: { linhas: Linha[]; lado: "receber" | "pagar"; selecao: Set<string>; setSelecao: (s: Set<string>) => void; limparDetalhe: () => void } & PropsFiltros) {
   const { abrirEditor } = useEditorDemonstrativo();
   const meses = [...new Set(linhas.map((l) => l.mes))];
   const total = linhas.reduce((t, l) => t + l.exibido, 0);
@@ -209,14 +213,15 @@ function PorVencimento({ linhas, todasLinhas, lado, selecao, setSelecao, filtros
             <th className="w-8 px-3 py-2"><input type="checkbox" aria-label="Selecionar todas" checked={todas.length > 0 && todas.every((k) => selecao.has(k))} onChange={(e) => marcar(todas, e.target.checked)} /></th>
             <FiltroOpcaoConta titulo="Venc." valor={filtros.vencimento} onChange={(v) => mudarFiltro("vencimento", v)} todos="Todas as datas" opcoes={opcoes.vencimentos} />
             <FiltroTextoConta titulo={nomeColuna} valor={filtros.nome} onChange={(v) => mudarFiltro("nome", v)} />
-            <FiltroTextoConta titulo={detalheColuna} valor={filtros.detalhe} onChange={(v) => mudarFiltro("detalhe", v)} />
+            <FiltroTextoConta titulo={detalheColuna} valor={filtros.detalhe} onChange={(v) => mudarFiltro("detalhe", v)} grupos={opcoes.grupos} grupo={filtros.grupo} onGrupo={(v) => mudarFiltro("grupo", v)} onLimpar={limparDetalhe} />
             <FiltroOpcaoConta titulo="Banco" valor={filtros.banco} onChange={(v) => mudarFiltro("banco", v)} todos="Todos os bancos" opcoes={[{ valor: SEM_BANCO, rotulo: "Sem banco" }, ...opcoes.bancos.map((banco) => ({ valor: banco, rotulo: banco }))]} />
             <FiltroOpcaoConta titulo="Destino" valor={filtros.destino} onChange={(v) => mudarFiltro("destino", v)} todos="Todos" opcoes={[{ valor: "ESCRITORIO", rotulo: "Escritório" }, { valor: "PESSOAL", rotulo: "Pessoal" }]} />
             <FiltroOpcaoConta titulo="Situação" valor={filtros.situacao} onChange={(v) => mudarFiltro("situacao", v)} todos="Todas" opcoes={[{ valor: "Em aberto", rotulo: "Em aberto" }, { valor: "Vencido", rotulo: "Vencidas" }, { valor: "Baixado", rotulo: "Baixadas" }]} />
-            <FiltroValorConta min={filtros.valorMin} max={filtros.valorMax} onMin={(v) => mudarFiltro("valorMin", v)} onMax={(v) => mudarFiltro("valorMax", v)} />
+            <FiltroValorConta min={filtros.valorMin} max={filtros.valorMax} onMin={(v) => mudarFiltro("valorMin", v)} onMax={(v) => mudarFiltro("valorMax", v)} onLimpar={limparValores} />
           </tr>
         </thead>
         <tbody>
+          {!linhas.length && <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">Nenhuma conta neste período com esses filtros. Ajuste ou limpe os filtros acima.</td></tr>}
           {meses.map((k) => {
             const doMes = linhas.filter((l) => l.mes === k);
             const ksMes = doMes.map(chaveLinha);
@@ -256,8 +261,8 @@ function PorVencimento({ linhas, todasLinhas, lado, selecao, setSelecao, filtros
   );
 }
 
-function PorGrupo({ linhas, todasLinhas, filtros, mudarFiltro }: { linhas: Linha[] } & PropsFiltros) {
-  const meses = [...new Set(linhas.map((l) => l.mes))];
+function PorGrupo({ linhas, todasLinhas, filtros, mudarFiltro, limparValores }: { linhas: Linha[] } & PropsFiltros) {
+  const meses = [...new Set(todasLinhas.map((l) => l.mes))].filter((k) => !filtros.vencimento || k === filtros.vencimento || filtros.vencimento.startsWith(`${k}|`));
   const grupos = [...new Set(linhas.map((l) => l.grupoNome))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const opcoes = useMemo(() => opcoesFiltroContas(todasLinhas), [todasLinhas]);
   const cel = (g: string | null, k: string | null) => linhas.filter((l) => (g == null || l.grupoNome === g) && (k == null || l.mes === k)).reduce((t, l) => t + l.exibido, 0);
@@ -272,12 +277,13 @@ function PorGrupo({ linhas, todasLinhas, filtros, mudarFiltro }: { linhas: Linha
         <thead className="text-xs text-muted-foreground">
           <tr className="border-b">
             <FiltroOpcaoConta titulo="Grupo" valor={filtros.grupo} onChange={(v) => mudarFiltro("grupo", v)} todos="Todos os grupos" opcoes={opcoes.grupos.map((grupo) => ({ valor: grupo, rotulo: grupo }))} />
-            {meses.map((k) => <FiltroOpcaoConta key={k} titulo={rotMes(k)} valor={filtros.vencimento} onChange={(v) => mudarFiltro("vencimento", v)} todos="Todos os meses" opcoes={[{ valor: k, rotulo: `Somente ${rotMes(k)}` }]} numerico />)}
-            <FiltroValorConta titulo="Total" min={filtros.valorMin} max={filtros.valorMax} onMin={(v) => mudarFiltro("valorMin", v)} onMax={(v) => mudarFiltro("valorMax", v)} />
+            {meses.map((k) => <FiltroOpcaoConta key={k} titulo={rotMes(k)} valor={filtros.vencimento} onChange={(v) => mudarFiltro("vencimento", v)} todos="Todos os meses" opcoes={[...new Set(todasLinhas.map((l) => l.mes))].map((mes) => ({ valor: mes, rotulo: `Somente ${rotMes(mes)}` }))} numerico />)}
+            <FiltroValorConta titulo="Total" min={filtros.valorMin} max={filtros.valorMax} onMin={(v) => mudarFiltro("valorMin", v)} onMax={(v) => mudarFiltro("valorMax", v)} onLimpar={limparValores} />
             <FiltroOpcaoConta titulo="Situação" valor={filtros.situacao} onChange={(v) => mudarFiltro("situacao", v)} todos="Todas" opcoes={[{ valor: "Em aberto", rotulo: "Em aberto" }, { valor: "Vencido", rotulo: "Vencidas" }, { valor: "Baixado", rotulo: "Baixadas" }]} />
           </tr>
         </thead>
         <tbody>
+          {!linhas.length && <tr><td colSpan={meses.length + 3} className="p-8 text-center text-muted-foreground">Nenhuma conta neste período com esses filtros. Ajuste ou limpe os filtros acima.</td></tr>}
           {grupos.map((g) => (
             <tr key={g} className="border-b">
               <td className="sticky left-0 bg-card px-3 py-1.5">{g}</td>

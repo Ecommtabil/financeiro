@@ -26,11 +26,15 @@ function Coluna({ titulo, ativo, numerico = false, children }: { titulo: string;
   );
 }
 
-export function FiltroTextoConta({ titulo, valor, onChange }: { titulo: string; valor: string; onChange: (v: string) => void }) {
+export function FiltroTextoConta({ titulo, valor, onChange, grupos, grupo = "", onGrupo, onLimpar }: { titulo: string; valor: string; onChange: (v: string) => void; grupos?: string[]; grupo?: string; onGrupo?: (v: string) => void; onLimpar?: () => void }) {
   return (
-    <Coluna titulo={titulo} ativo={Boolean(valor)}>
+    <Coluna titulo={titulo} ativo={Boolean(valor || grupo)}>
+      {grupos && onGrupo && <select aria-label={`Grupo ou categoria do filtro ${titulo}`} value={grupo} onChange={(e) => onGrupo(e.target.value)} className="h-9 w-full rounded-md border bg-background px-2 text-sm text-foreground">
+        <option value="">Todos os grupos / categorias</option>
+        {grupos.map((g) => <option key={g} value={g}>{g}</option>)}
+      </select>}
       <Input autoFocus aria-label={`Texto do filtro ${titulo}`} placeholder="Digite para filtrar…" value={valor} onChange={(e) => onChange(e.target.value)} />
-      <Button type="button" size="sm" variant="ghost" disabled={!valor} onClick={() => onChange("")}>Limpar</Button>
+      <Button type="button" size="sm" variant="ghost" disabled={!valor && !grupo} onClick={onLimpar ?? (() => onChange(""))}>Limpar</Button>
     </Coluna>
   );
 }
@@ -47,7 +51,7 @@ export function FiltroOpcaoConta({ titulo, valor, onChange, todos, opcoes, numer
   );
 }
 
-export function FiltroValorConta({ min, max, onMin, onMax, titulo = "Valor" }: { min: string; max: string; onMin: (v: string) => void; onMax: (v: string) => void; titulo?: string }) {
+export function FiltroValorConta({ min, max, onMin, onMax, onLimpar, titulo = "Valor" }: { min: string; max: string; onMin: (v: string) => void; onMax: (v: string) => void; onLimpar: () => void; titulo?: string }) {
   return (
     <Coluna titulo={titulo} ativo={Boolean(min || max)} numerico>
       <div className="grid grid-cols-2 gap-2">
@@ -58,7 +62,7 @@ export function FiltroValorConta({ min, max, onMin, onMax, titulo = "Valor" }: {
           <Input aria-label={`Valor máximo de ${titulo}`} inputMode="decimal" placeholder="Sem limite" value={max} onChange={(e) => onMax(e.target.value)} className="num text-right" />
         </label>
       </div>
-      <Button type="button" size="sm" variant="ghost" disabled={!min && !max} onClick={() => { onMin(""); onMax(""); }}>Limpar intervalo</Button>
+      <Button type="button" size="sm" variant="ghost" disabled={!min && !max} onClick={onLimpar}>Limpar intervalo</Button>
     </Coluna>
   );
 }

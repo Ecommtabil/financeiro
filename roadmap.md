@@ -74,3 +74,8 @@
 - [x] Adicionar filtros nos cabeçalhos de Contas a pagar e receber e somar somente as linhas filtradas.
 - [x] Criar relatório de contas a pagar por data, categoria ou completo, com PDF dos filtros aplicados.
 - [x] Validar filtros combinados, totais, agrupamentos e download sem alterar os lançamentos.
+
+- [x] Corrigir controles de filtros sem resultados, limpeza de valores e seleção de meses.
+- [x] Trazer o menu de relatórios para cima e oferecer os mesmos relatórios em A receber.
+- [x] Conferir filtros, totais e PDFs de ambos os lados na tela.
+- [x] Conferir os filtros indicados pelo usuário: data/mês e categoria/grupo nas duas visões.
