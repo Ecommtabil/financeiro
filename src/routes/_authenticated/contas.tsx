@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { FilterX, Pencil } from "lucide-react";
+import { ArrowLeft, FilterX, Pencil } from "lucide-react";
 import { z } from "zod";
 import { useEditorDemonstrativo } from "@/components/editor-demonstrativo";
 import { useArea, usePeriodo } from "@/components/app-shell";
@@ -32,15 +32,17 @@ const contasSearchSchema = z.object({
   valorMin: z.string().default("").catch(""),
   valorMax: z.string().default("").catch(""),
   relatorio: z.string().default("data").catch("data"),
+  lado: z.string().default("receber").catch("receber"),
+  vista: z.string().default("venc").catch("venc"),
 });
 
 export const Route = createFileRoute("/_authenticated/contas")({
   validateSearch: contasSearchSchema,
   head: () => ({
     meta: [
-      { title: "Contas a pagar e receber · Fluxo Escritório & Casa" },
+      { title: "Contas · Fluxo Escritório & Casa" },
       { name: "description", content: "Contas a receber e a pagar com filtros por coluna, totais filtrados e relatório por data ou categoria." },
-      { property: "og:title", content: "Contas a pagar e receber · Fluxo Escritório & Casa" },
+      { property: "og:title", content: "Contas · Fluxo Escritório & Casa" },
       { property: "og:description", content: "Contas a receber e a pagar com filtros por coluna, totais filtrados e relatório por data ou categoria." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -63,14 +65,14 @@ function Contas() {
   const { data: cfg } = useConfig();
   const ent = useLista("entradas"), sai = useLista("saidas"), pes = useLista("entradas_pessoais");
   const baixas = useBaixas();
-  const [lado, setLado] = useState<"receber" | "pagar">("receber");
-  const [vista, setVista] = useState<"venc" | "grupo">("venc");
   const [de, setDe] = useState(""), [ate, setAte] = useState("");
   const destino = useArea();
   const [selecao, setSelecao] = useState<Set<string>>(new Set());
   const baixar = useBaixar(), estornar = useEstornar();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const lado: "receber" | "pagar" = search.lado === "pagar" ? "pagar" : "receber";
+  const vista: "venc" | "grupo" = search.vista === "grupo" ? "grupo" : "venc";
   const filtros = useMemo<FiltrosContas>(() => ({
     vencimento: search.vencimento, nome: search.nome, detalhe: search.detalhe, grupo: search.grupo,
     banco: search.banco, destino: search.destino, situacao: search.situacao, valorMin: search.valorMin, valorMax: search.valorMax,
@@ -89,8 +91,10 @@ function Contas() {
     void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, grupo: "", detalhe: "" }) });
   };
   const mudarLado = (novo: "receber" | "pagar") => {
-    setLado(novo);
-    limparFiltros();
+    void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, ...FILTROS_CONTAS_VAZIOS, lado: novo }) });
+  };
+  const mudarVista = (nova: "venc" | "grupo") => {
+    void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, ...FILTROS_CONTAS_VAZIOS, vista: nova }) });
   };
   useEffect(() => setSelecao(new Set()), [lado, destino]);
 
@@ -144,6 +148,10 @@ function Contas() {
 
   return (
     <div className="space-y-5 px-6 py-6 lg:px-10">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h1 className="text-2xl font-semibold">Contas</h1><p className="mt-1 text-sm text-muted-foreground">Todos os lançamentos do período, com baixas, estornos e relatório em PDF.</p></div>
+        <Button asChild variant="outline" size="sm"><Link to="/situacao" search={{ aba: lado }}><ArrowLeft className="size-4" />Voltar para Situação atual</Link></Button>
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex rounded-md border bg-card p-0.5">
           <button className={toggle(lado === "receber")} onClick={() => mudarLado("receber")}>A receber</button>
@@ -151,8 +159,8 @@ function Contas() {
         </div>
         {lado === "receber" && (
           <div className="flex rounded-md border bg-card p-0.5">
-            <button className={toggle(vista === "venc")} onClick={() => { setVista("venc"); limparFiltros(); }}>Por vencimento</button>
-            <button className={toggle(vista === "grupo")} onClick={() => { setVista("grupo"); limparFiltros(); }}>Por grupo</button>
+            <button className={toggle(vista === "venc")} onClick={() => mudarVista("venc")}>Por vencimento</button>
+            <button className={toggle(vista === "grupo")} onClick={() => mudarVista("grupo")}>Por grupo</button>
           </div>
         )}
       </div>
@@ -201,6 +209,8 @@ type PropsFiltros = { filtros: FiltrosContas; mudarFiltro: MudarFiltro; todasLin
 
 function PorVencimento({ linhas, todasLinhas, lado, selecao, setSelecao, filtros, mudarFiltro, limparValores, limparDetalhe }: { linhas: Linha[]; lado: "receber" | "pagar"; selecao: Set<string>; setSelecao: (s: Set<string>) => void; limparDetalhe: () => void } & PropsFiltros) {
   const { abrirEditor } = useEditorDemonstrativo();
+  const baixar = useBaixar(), estornar = useEstornar();
+  const verbo = lado === "receber" ? "Receber" : "Pagar";
   const meses = [...new Set(linhas.map((l) => l.mes))];
   const total = linhas.reduce((t, l) => t + l.exibido, 0);
   const opcoes = useMemo(() => opcoesFiltroContas(todasLinhas), [todasLinhas]);
@@ -221,10 +231,11 @@ function PorVencimento({ linhas, todasLinhas, lado, selecao, setSelecao, filtros
             <FiltroOpcaoConta titulo="Destino" valor={filtros.destino} onChange={(v) => mudarFiltro("destino", v)} todos="Todos" opcoes={[{ valor: "ESCRITORIO", rotulo: "Escritório" }, { valor: "PESSOAL", rotulo: "Pessoal" }]} />
             <FiltroOpcaoConta titulo="Situação" valor={filtros.situacao} onChange={(v) => mudarFiltro("situacao", v)} todos="Todas" opcoes={[{ valor: "Em aberto", rotulo: "Em aberto" }, { valor: "Vencido", rotulo: "Vencidas" }, { valor: "Baixado", rotulo: "Baixadas" }]} />
             <FiltroValorConta min={filtros.valorMin} max={filtros.valorMax} onMin={(v) => mudarFiltro("valorMin", v)} onMax={(v) => mudarFiltro("valorMax", v)} onLimpar={limparValores} />
+            <th className="bg-secondary/50 px-3 py-3 text-left">Baixa</th>
           </tr>
         </thead>
         <tbody>
-          {!linhas.length && <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">Nenhuma conta neste período com esses filtros. Ajuste ou limpe os filtros acima.</td></tr>}
+          {!linhas.length && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">Nenhuma conta neste período com esses filtros. Ajuste ou limpe os filtros acima.</td></tr>}
           {meses.map((k) => {
             const doMes = linhas.filter((l) => l.mes === k);
             const ksMes = doMes.map(chaveLinha);
@@ -234,7 +245,7 @@ function PorVencimento({ linhas, todasLinhas, lado, selecao, setSelecao, filtros
               <Fragment key={k}>
                 <tr className="bg-muted/50">
                   <td className="px-3 py-2"><input type="checkbox" aria-label={`Selecionar ${rotMes(k)}`} checked={ksMes.length > 0 && ksMes.every((x) => selecao.has(x))} onChange={(e) => marcar(ksMes, e.target.checked)} /></td>
-                  <td colSpan={7} className="px-3 py-2 font-semibold">{rotMes(k)}</td></tr>
+                  <td colSpan={8} className="px-3 py-2 font-semibold">{rotMes(k)}</td></tr>
                 {doMes.map((l) => {
                   const novoDia = l.dia !== diaAnt; diaAnt = l.dia;
                   const ck = chaveLinha(l);
@@ -248,16 +259,19 @@ function PorVencimento({ linhas, todasLinhas, lado, selecao, setSelecao, filtros
                       <td className="px-3 py-1.5"><ChipDestino destino={l.destino} /></td>
                       <td className="px-3 py-1.5"><ChipSituacao s={l.situacao} /></td>
                       <td className="num px-3 py-1.5 text-right">{formatarBRL(l.exibido)}</td>
+                      <td className="whitespace-nowrap px-3 py-1.5">{l.baixaId
+                        ? <BotaoConfirmar disabled={estornar.isPending} onConfirmar={() => estornar.mutate([l.baixaId!], { onSuccess: () => toast.success(`Baixa de ${l.nome} estornada`), onError: (e) => toast.error(e.message) })}><span aria-label={`Estornar ${l.nome} ${rotMes(l.mes)}`}>Estornar</span></BotaoConfirmar>
+                        : <Button size="sm" variant="outline" aria-label={`${verbo} ${l.nome} ${rotMes(l.mes)}`} disabled={baixar.isPending} onClick={() => baixar.mutate([l], { onSuccess: () => toast.success(`${l.nome} · ${rotMes(l.mes)} baixada`), onError: (e) => toast.error(e.message) })}>{verbo}</Button>}</td>
                     </tr>
                   );
                 })}
                 <tr className="border-b"><td colSpan={7} className="px-3 py-1.5 text-right text-xs text-muted-foreground">Subtotal {rotMes(k)}</td>
-                  <td className="num px-3 py-1.5 text-right font-semibold">{formatarBRL(doMes.reduce((t, l) => t + l.exibido, 0))}</td></tr>
+                  <td className="num px-3 py-1.5 text-right font-semibold">{formatarBRL(doMes.reduce((t, l) => t + l.exibido, 0))}</td><td /></tr>
               </Fragment>
             );
           })}
           <tr className="bg-muted"><td colSpan={7} className="px-3 py-2 text-right font-semibold">Total filtrado</td>
-            <td className="num px-3 py-2 text-right font-bold">{formatarBRL(total)}</td></tr>
+            <td className="num px-3 py-2 text-right font-bold">{formatarBRL(total)}</td><td /></tr>
         </tbody>
       </table>
     </div>

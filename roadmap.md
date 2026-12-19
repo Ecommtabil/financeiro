@@ -89,3 +89,5 @@
 
 - [x] Separar Situação atual em Dashboard resumido, A receber e A pagar, preservando filtros, PDFs e baixas.
 - [x] Conferir abas, recarregamento e confirmação no computador e celular.
+
+- [x] Ligar a tela Contas (lançamentos, baixas, estornos, PDF) à Situação atual, com atalhos nos dois sentidos e baixa/estorno por linha.

@@ -136,7 +136,7 @@ export function PainelSituacao({ contas, saldos, baixas, mes, area, filtros, onF
           {confirmadas.map((c) => <div key={chaveBaixa(c.tipo, c.id, c.mes)} className="rounded-md border p-3"><div className="flex justify-between gap-3"><span className="min-w-0 font-medium">{c.nome}</span><span className="num shrink-0">{formatarBRL(c.valor)}</span></div><p className="text-xs text-muted-foreground">{rotuloDataConta(c)} · {c.categoria} · {bancoPosicao(c.banco)}</p></div>)}
         </div>
         <div className="flex justify-between gap-3 rounded-md bg-secondary p-3 font-semibold"><span>{confirmadas.length} lançamento(s)</span><span className="num">{formatarBRL(totalConfirmacao)}</span></div>
-        <p className="text-xs text-muted-foreground">O saldo dos bancos e as pendências serão atualizados. Contas sem banco não alteram saldo bancário. Para desfazer depois, use Estornar na lista do mês.</p>
+        <p className="text-xs text-muted-foreground">O saldo dos bancos e as pendências serão atualizados. Contas sem banco não alteram saldo bancário. Para desfazer depois, use Estornar na tela Contas ou na lista do mês.</p>
         {!confirmadas.length && <p className="text-sm text-muted-foreground">Estes lançamentos já não estão pendentes. Feche e atualize a seleção.</p>}
         {baixar.isError && <p role="alert" className="text-sm text-negative">Não foi possível gravar. Tente novamente.</p>}
         <DialogFooter><Button variant="outline" disabled={baixar.isPending} onClick={() => setConfirmacao([])}>Cancelar</Button><Button disabled={!confirmadas.length || baixar.isPending} onClick={confirmarBaixa}>{baixar.isPending ? "Registrando…" : "Confirmar baixa"}</Button></DialogFooter>

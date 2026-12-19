@@ -92,7 +92,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const colunas = useMemo(() => (horizonte ? colunasDo(horizonte, periodo, anosDaFase(horizonte, faseEf)) : []), [horizonte, periodo, faseEf]);
   const mesesPeriodo = useMemo(() => colunas.flatMap((c) => c.meses), [colunas]);
   const ROT_FASE: Record<Fase, string> = { base: "Período base zero", ano1: "Período 1 ano", projecao: "Período projeção" };
-  const abaAtual = ABAS.find((a) => (a.to === "/" ? pathname === "/" : pathname.startsWith(a.to)));
+  // A tela Contas é aberta por Situação atual e conta como parte dela no menu.
+  const caminhoMenu = pathname.startsWith("/contas") ? "/situacao" : pathname;
+  const abaAtual = ABAS.find((a) => (a.to === "/" ? caminhoMenu === "/" : caminhoMenu.startsWith(a.to)));
   const emCadastro = pathname.startsWith("/cadastro");
   const modulo = emCadastro || pathname.startsWith("/listas") ? "cadastro"
     : pathname.startsWith("/cartoes") ? "cartoes"
@@ -166,8 +168,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </Button>
                 );
               }) : m.id === "analise" ? abasVisiveis.map((aba) => (
-                <Button key={aba.to} asChild variant="ghost" className={estiloLink(pathname === aba.to)}>
-                  <Link to={aba.to} aria-current={pathname === aba.to ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
+                <Button key={aba.to} asChild variant="ghost" className={estiloLink(caminhoMenu === aba.to)}>
+                  <Link to={aba.to} aria-current={caminhoMenu === aba.to ? "page" : undefined} onClick={fecharMenu}>{aba.label}</Link>
                 </Button>
               )) : (
                 <Button asChild variant="ghost" className={estiloLink(modulo === m.id)}>

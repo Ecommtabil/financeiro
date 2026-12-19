@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { LinkImportar } from "@/components/link-importar";
 import { useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Download, FileSpreadsheet, Pencil, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, FileSpreadsheet, ListChecks, Pencil, Plus, Search } from "lucide-react";
 import { useEditorDemonstrativo } from "@/components/editor-demonstrativo";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -103,6 +103,7 @@ function Situacao() {
           {calc.chaves.map((k) => { const [a, m] = k.split("-").map(Number); return <option key={k} value={k}>{formatarMes(a!, m!)}{k === kHoje ? " (atual)" : ""}</option>; })}
         </select></label>
         <div className="ml-auto flex flex-wrap gap-2">
+          {(aba === "dashboard" ? (["receber", "pagar"] as const) : [aba]).map((l) => <Button key={l} asChild variant="outline" size="sm"><Link to="/contas" search={{ lado: l }}><ListChecks className="size-4" />Contas a {l}</Link></Button>)}
           <BotaoImportar rotulo="Importar saldos" tipo="saldos" acao={importarSaldos} />
           <BotaoImportar rotulo="Importar baixas" tipo="baixas" acao={(f) => importarBaixas(f, h.base.ano, dados)} />
         </div>
@@ -128,7 +129,7 @@ function Situacao() {
         <Ind rotulo="Já recebido" v={calc.recebido} />
         <Ind rotulo="Já pago" v={calc.pagoMes} />
       </div>
-      <p className="-mt-3 text-xs text-muted-foreground">As listas operacionais abaixo mostram somente o mês escolhido e têm filtros próprios. Os filtros do painel não alteram baixas ou saldos cadastrados.</p>
+      <p className="-mt-3 text-xs text-muted-foreground">As listas operacionais abaixo mostram somente o mês escolhido e têm filtros próprios. Os filtros do painel não alteram baixas ou saldos cadastrados. Para ver todos os meses, estornar em lote e gerar o PDF dos lançamentos, abra <Link to="/contas" search={{ lado: aba === "pagar" ? "pagar" : "receber" }} className="font-medium text-primary underline">Contas a {aba === "pagar" ? "pagar" : "receber"}</Link>.</p>
 
       <div className="mt-4">
         {aba === "receber" ? <ListaContas titulo="A receber" verbo="Receber" contas={calc.doMes.receber} mb={mb} hoje={hoje} comGrupo /> : <ListaContas titulo="A pagar" verbo="Pagar" contas={calc.doMes.pagar} mb={mb} hoje={hoje} />}
