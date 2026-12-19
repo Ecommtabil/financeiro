@@ -45,3 +45,5 @@
 - Provision reports group `movimentosProvisao` (the detail rows behind `linhasProvisao`) through `src/lib/relatorio-provisoes.ts`, so report totals always equal what goes to the DRE.
 
 - Store provision month overrides in `provisoes.valores_mensais`; apply them in `movimentosProvisao` after grouping employee costs, so month edits, reports and DRE share values without duplicating overrides.
+
+- Keep one-off Lançamentos in the existing financial tables with origem `lancamento` and one-month validity; shared `fator` skips their adjustments, so statements and payment records use exactly the entered value.

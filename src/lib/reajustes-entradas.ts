@@ -20,8 +20,8 @@ export function linhasReajustes(entradas: Entrada[], pessoais: EntradaPessoal[],
     return { id, indice: regra.indice, sobe: regra.sobe, excecao: id in regras, alterada: id in rascunho, base, projetado: base * fator(mes, h, cfg.reajuste_mes, regra) };
   };
   return [
-    ...entradas.map(e => ({ ...comuns(e.id, chaveCatEntrada(e), valorEntrada(e, chave)), nome: e.empresa, area: 'Escritório', categoria: e.carteira?.trim() || 'Sem carteira', banco: e.banco?.trim() || 'Sem banco', grupo: e.grupo?.trim() || 'Sem grupo', setor: e.setor?.trim() || 'Sem setor' })),
-    ...pessoais.map(p => ({ ...comuns(p.id, CHAVE_CAT_PESSOAL, valorEntradaPessoal(p, chave)), nome: p.descricao, area: 'Pessoal', categoria: 'Entradas pessoais', banco: p.banco?.trim() || 'Sem banco', grupo: 'Sem grupo', setor: 'Sem setor' })),
+    ...entradas.filter(e => e.origem !== "lancamento").map(e => ({ ...comuns(e.id, chaveCatEntrada(e), valorEntrada(e, chave)), nome: e.empresa, area: 'Escritório', categoria: e.carteira?.trim() || 'Sem carteira', banco: e.banco?.trim() || 'Sem banco', grupo: e.grupo?.trim() || 'Sem grupo', setor: e.setor?.trim() || 'Sem setor' })),
+    ...pessoais.filter(p => p.origem !== "lancamento").map(p => ({ ...comuns(p.id, CHAVE_CAT_PESSOAL, valorEntradaPessoal(p, chave)), nome: p.descricao, area: 'Pessoal', categoria: 'Entradas pessoais', banco: p.banco?.trim() || 'Sem banco', grupo: 'Sem grupo', setor: 'Sem setor' })),
   ].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 

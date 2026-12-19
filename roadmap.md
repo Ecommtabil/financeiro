@@ -91,3 +91,6 @@
 - [x] Conferir abas, recarregamento e confirmação no computador e celular.
 
 - [x] Ligar a tela Contas (lançamentos, baixas, estornos, PDF) à Situação atual, com atalhos nos dois sentidos e baixa/estorno por linha.
+
+- [x] Criar tela de Lançamentos ligada à Situação atual, com data, tipo, valor, descrição e categoria.
+- [x] Conferir cadastro, valores únicos por mês e atualização das pendências sem alterar dados reais.

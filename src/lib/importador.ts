@@ -42,6 +42,32 @@ type Def = {
   lerBackup?: (rows: unknown[][], c: Ctx) => Previa;
 };
 
+/** Metadados exclusivos do backup: conserva valores e vigências dos lançamentos únicos. */
+export function exportarDadosBackup(d: Def, c: Ctx): unknown[][] {
+  const aoa = (d.exportarBackup ?? d.exportar)(c);
+  const registros = d.id === "entradas" ? c.entradas : d.id === "saidas" ? c.saidas : d.id === "pessoais" ? c.pessoais : null;
+  if (!registros) return aoa;
+  return aoa.map((linha, i) => {
+    if (i === 0) return [...linha, "DADOS DO LANCAMENTO"];
+    const registro = registros[i - 1];
+    if (!registro) return [...linha, ""];
+    const meta = registro.origem === "lancamento" ? {
+      origem: "lancamento", ...(d.id === "saidas" ? { ri: (registro as Saida).ri, rf: (registro as Saida).rf, valor_fixo: (registro as Saida).valor_fixo, valores_mes: (registro as Saida).valores_mes } : { inicio: (registro as Entrada).inicio, fim: (registro as Entrada).fim, valor: (registro as Entrada).valor, valores_base: (registro as Entrada).valores_base }),
+      ...(d.id === "pessoais" ? { categoria: (registro as EntradaPessoal).categoria } : {}),
+    } : {};
+    return [...linha, JSON.stringify(meta)];
+  });
+}
+function dadosLancamentoBackup(r: unknown[], cab: string[], c: Ctx): Record<string, unknown> {
+  if (!c.restaurandoBackup) return {};
+  const raw = txt(r, col(cab, "DADOS DO LANCAMENTO"));
+  if (!raw) return {};
+  const meta = JSON.parse(raw) as Record<string, unknown>;
+  if (meta['origem'] !== 'lancamento') return {};
+  const campos = ['origem', 'inicio', 'fim', 'valor', 'valores_base', 'ri', 'rf', 'valor_fixo', 'valores_mes', 'categoria'];
+  return Object.fromEntries(Object.entries(meta).filter(([k]) => campos.includes(k)));
+}
+
 // ---------- utilidades ----------
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -295,7 +321,7 @@ export const TIPOS: Def[] = [
       for (const r of rows.slice(h + 1)) {
         const empresa = txt(r, ci.emp), valor = num(r, ci.valor);
         if (!empresa || !valor) continue;
-        itens.push({ codigo: txt(r, ci.cod) || null, empresa, carteira: txt(r, ci.cart) || null, dia: dia(r[ci.dia]), banco: banco(txt(r, ci.banco)), ativo: !norm(r[ci.sit]).startsWith("INATIV"), regime: txt(r, ci.reg) || null, grupo: txt(r, ci.grupo) || null, setor: txt(r, ci.setor) || null, valor: r6(valor), inicio: ci.ini >= 0 ? mesDe(r[ci.ini], c.h.base.ano) : null, fim: ci.fim >= 0 ? mesDe(r[ci.fim], c.h.base.ano) : null, valores_base: lerBase(r, mesesE, valor, c), origem: "import" });
+        itens.push({ codigo: txt(r, ci.cod) || null, empresa, carteira: txt(r, ci.cart) || null, dia: dia(r[ci.dia]), banco: banco(txt(r, ci.banco)), ativo: !norm(r[ci.sit]).startsWith("INATIV"), regime: txt(r, ci.reg) || null, grupo: txt(r, ci.grupo) || null, setor: txt(r, ci.setor) || null, valor: r6(valor), inicio: ci.ini >= 0 ? mesDe(r[ci.ini], c.h.base.ano) : null, fim: ci.fim >= 0 ? mesDe(r[ci.fim], c.h.base.ano) : null, valores_base: lerBase(r, mesesE, valor, c), origem: "import", ...dadosLancamentoBackup(r, cab, c) });
       }
       const k = (i: { codigo?: string | null; empresa: string }) => `${norm(i.codigo)}|${norm(i.empresa)}`;
       const total = itens.reduce((s, i) => s + Number(i.valor ?? 0), 0);
@@ -348,7 +374,7 @@ export const TIPOS: Def[] = [
         let categoria = txt(r, ci.cat) || null, pgto = txt(r, ci.pgto) || null;
         if (categoria && /^(FISICO|VIRTUAL) ?\(\d{4}\)$/.test(norm(categoria))) { pgto = `CARTÃO ${categoria}`; categoria = "Assinaturas"; }
         const destino = destinoDe(txt(r, ci.dest)) ?? antigos.get(norm(descricao)) ?? null;
-        itens.push({ descricao, categoria, pgto, banco: banco(txt(r, ci.banco)), dia: dia(r[ci.vcto]), destino, valores_mes, valor_fixo: null, ri, rf, origem: "import" });
+        itens.push({ descricao, categoria, pgto, banco: banco(txt(r, ci.banco)), dia: dia(r[ci.vcto]), destino, valores_mes, valor_fixo: null, ri, rf, origem: "import", ...dadosLancamentoBackup(r, cab, c) });
       }
       const k = (i: { descricao: string }) => norm(i.descricao);
       const sem = itens.filter((i) => !i.destino).length;
@@ -372,7 +398,7 @@ export const TIPOS: Def[] = [
       for (const r of rows.slice(h + 1)) {
         const descricao = txt(r, ci.ori), valor = num(r, ci.valor);
         if (!descricao || !valor) continue;
-        itens.push({ descricao, dia: dia(r[ci.dia]), banco: banco(txt(r, ci.banco)), inicio: ci.ini >= 0 ? mesDe(r[ci.ini], c.h.base.ano) : null, fim: ci.fim >= 0 ? mesDe(r[ci.fim], c.h.base.ano) : null, valor: r6(valor), valores_base: lerBase(r, mesesP, valor, c), origem: "import" });
+        itens.push({ descricao, dia: dia(r[ci.dia]), banco: banco(txt(r, ci.banco)), inicio: ci.ini >= 0 ? mesDe(r[ci.ini], c.h.base.ano) : null, fim: ci.fim >= 0 ? mesDe(r[ci.fim], c.h.base.ano) : null, valor: r6(valor), valores_base: lerBase(r, mesesP, valor, c), origem: "import", ...dadosLancamentoBackup(r, cab, c) });
       }
       const k = (i: { descricao: string }) => norm(i.descricao);
       const total = itens.reduce((s, i) => s + Number(i.valor ?? 0), 0);
@@ -423,9 +449,9 @@ export const TIPOS: Def[] = [
       const cab = (rows[h] ?? []).map(norm);
       const ci = { tipo: col(cab, "TIPO"), mes: col(cab, "MES"), id: col(cab, "IDENTIFICA", "DESCRI", "EMPRESA", "NOME"), valor: col(cab, "VALOR"), data: col(cab, "DATA") };
       const { cfg, h: hz } = c;
-      const previstoE = (e: Entrada, k: string) => { const [a, m] = k.split("-").map(Number) as [number, number]; return valorEntrada(e, k) * fator({ ano: a, mes: m }, hz, cfg.reajuste_mes, regraDo(cfg, e.id, chaveCatEntrada(e), "E")); };
-      const previstoP = (p: EntradaPessoal, k: string) => { const [a, m] = k.split("-").map(Number) as [number, number]; const v = valorEntradaPessoal(p, k); return v * fator({ ano: a, mes: m }, hz, cfg.reajuste_mes, regraDo(cfg, p.id, CHAVE_CAT_PESSOAL, "E")); };
-      const previstoS = (s: Saida, k: string) => { const [a, m] = k.split("-").map(Number) as [number, number]; return valorSaida(s, k) * fator({ ano: a, mes: m }, hz, cfg.reajuste_mes, regraDo(cfg, s.id, chaveCatSaida(s), "S")); };
+      const previstoE = (e: Entrada, k: string) => { const [a, m] = k.split("-").map(Number) as [number, number]; return valorEntrada(e, k) * fator({ ano: a, mes: m }, hz, cfg.reajuste_mes, regraDo(cfg, e.id, chaveCatEntrada(e), "E"), e.origem); };
+      const previstoP = (p: EntradaPessoal, k: string) => { const [a, m] = k.split("-").map(Number) as [number, number]; const v = valorEntradaPessoal(p, k); return v * fator({ ano: a, mes: m }, hz, cfg.reajuste_mes, regraDo(cfg, p.id, CHAVE_CAT_PESSOAL, "E"), p.origem); };
+      const previstoS = (s: Saida, k: string) => { const [a, m] = k.split("-").map(Number) as [number, number]; return valorSaida(s, k) * fator({ ano: a, mes: m }, hz, cfg.reajuste_mes, regraDo(cfg, s.id, chaveCatSaida(s), "S"), s.origem); };
       const gk = (g: string | null) => norm(g).replace(/\s/g, "");
       const itens = new Map<string, TablesInsert<"baixas">>();
       const nao: string[] = []; const vis: unknown[][] = [];
@@ -777,7 +803,7 @@ export function baixarModeloTipo(tipo: TipoImp, c: Ctx) {
 
 export function baixarBackup(c: Ctx) {
   const wb = XLSX.utils.book_new();
-  for (const d of TIPOS) { const aoa = (d.exportarBackup ?? d.exportar)(c); XLSX.utils.book_append_sheet(wb, larguras(XLSX.utils.aoa_to_sheet(aoa), aoa), d.aba); }
+  for (const d of TIPOS) { const aoa = exportarDadosBackup(d, c); XLSX.utils.book_append_sheet(wb, larguras(XLSX.utils.aoa_to_sheet(aoa), aoa), d.aba); }
   const aj: unknown[][] = [["COMO PREENCHER — BACKUP COMPLETO"], ["Cada aba tem o nome de um tipo. Reimportar este arquivo em \"Importar backup completo\" restaura tudo."], []];
   for (const d of TIPOS) aj.push([`ABA ${d.aba}`], ...d.colunas, []);
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aj), "COMO PREENCHER");

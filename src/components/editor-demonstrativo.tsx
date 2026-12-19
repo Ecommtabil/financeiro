@@ -155,7 +155,7 @@ function EditorDemonstrativo({
               : valorEntradaPessoal(r as EntradaPessoal, k);
         if (!base) return total;
         const tipo = tabela === "saidas" ? "S" : "E";
-        return total + base * fator(m, h, cfg.reajuste_mes, regraDo(cfg, r.id, catKey, tipo));
+        return total + base * fator(m, h, cfg.reajuste_mes, regraDo(cfg, r.id, catKey, tipo), r.origem);
       }, 0);
     if (area === "ESCRITORIO")
       for (const e of ent.data) {

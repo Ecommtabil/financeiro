@@ -20,7 +20,7 @@ const ABAS = [
   { to: "/carteira", label: "Carteira", periodo: false, pessoal: true, soPessoal: true },
   { to: "/dre", label: "DRE", periodo: true, pessoal: true },
   { to: "/comissoes", label: "Comissões", periodo: true },
-  { to: "/situacao", label: "Situação atual", periodo: false },
+  { to: "/situacao", label: "Situação atual", periodo: false, pessoal: true },
   { to: "/investimentos", label: "Investimentos", periodo: true },
   { to: "/balanco", label: "Balanço", periodo: true },
 ] as const;
@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mesesPeriodo = useMemo(() => colunas.flatMap((c) => c.meses), [colunas]);
   const ROT_FASE: Record<Fase, string> = { base: "Período base zero", ano1: "Período 1 ano", projecao: "Período projeção" };
   // A tela Contas é aberta por Situação atual e conta como parte dela no menu.
-  const caminhoMenu = pathname.startsWith("/contas") ? "/situacao" : pathname;
+  const caminhoMenu = (pathname.startsWith("/contas") || pathname.startsWith("/lancamentos")) ? "/situacao" : pathname;
   const abaAtual = ABAS.find((a) => (a.to === "/" ? caminhoMenu === "/" : caminhoMenu.startsWith(a.to)));
   const emCadastro = pathname.startsWith("/cadastro");
   const modulo = emCadastro || pathname.startsWith("/listas") ? "cadastro"

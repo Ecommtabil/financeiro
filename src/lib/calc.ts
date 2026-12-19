@@ -71,7 +71,8 @@ export function premissaDoAno(prem: Premissas | undefined, ano: number, tipo: "E
  * 1º reajuste (ano seguinte à base) usa a regra do item/categoria ("O que sobe").
  * Do 2º em diante, cada ano aplica a premissa de crescimento daquele ano sobre dezembro do ano anterior.
  */
-export function fator(m: MesRef, h: Pick<Horizonte, "fimBase">, mesReajuste: number, r: RegraCalc): number {
+export function fator(m: MesRef, h: Pick<Horizonte, "fimBase">, mesReajuste: number, r: RegraCalc, origem?: string): number {
+  if (origem === "lancamento") return 1;
   const n = nReajustes(m, h, mesReajuste);
   if (n <= 0) return 1;
   let f = r.sobe ? 1 + r.indice / 100 : 1;
@@ -106,14 +107,14 @@ export function totaisDoMes(m: MesRef, d: Dados, cfg: Config, h: Horizonte): Tot
   for (const e of d.entradas) {
     const v = valorEntrada(e, k);
     if (!v) continue;
-    const vp = v * fator(m, h, rm, regraDo(cfg, e.id, chaveCatEntrada(e), "E"));
+    const vp = v * fator(m, h, rm, regraDo(cfg, e.id, chaveCatEntrada(e), "E"), e.origem);
     t.E += vp; t.contratos++;
     add(t.porCarteira, e.carteira?.trim() || "Sem carteira", vp);
   }
   for (const s of d.saidas) {
     const v = valorSaida(s, k);
     if (!v) continue;
-    const vp = v * fator(m, h, rm, regraDo(cfg, s.id, chaveCatSaida(s), "S"));
+    const vp = v * fator(m, h, rm, regraDo(cfg, s.id, chaveCatSaida(s), "S"), s.origem);
     const cat = s.categoria?.trim() || "Sem categoria";
     if (destinoSaida(s) === "PESSOAL") { t.SP += vp; add(t.porCatPessoal, cat, vp); }
     else { t.SE += vp; add(t.porCatEscritorio, cat, vp); if (!s.destino) t.semDestino++; }
@@ -121,7 +122,7 @@ export function totaisDoMes(m: MesRef, d: Dados, cfg: Config, h: Horizonte): Tot
   for (const p of d.pessoais) {
     const v = valorEntradaPessoal(p, k);
     if (!v) continue;
-    const vp = v * fator(m, h, rm, regraDo(cfg, p.id, CHAVE_CAT_PESSOAL, "E"));
+    const vp = v * fator(m, h, rm, regraDo(cfg, p.id, CHAVE_CAT_PESSOAL, "E"), p.origem);
     t.EP += vp; add(t.porOrigemPessoal, p.descricao?.trim() || "Sem origem", vp);
   }
   t.L = t.E - t.SE;
@@ -160,15 +161,15 @@ export function contasDoMes(m: MesRef, d: Dados, cfg: Config, h: Horizonte): { r
   const k = chaveMes(m), rm = cfg.reajuste_mes, receber: Conta[] = [], pagar: Conta[] = [];
   for (const e of d.entradas) {
     const v = valorEntrada(e, k);
-    if (v) receber.push({ tipo: "entrada", id: e.id, mes: k, nome: e.empresa, dia: e.dia, banco: e.banco, grupo: e.grupo, valor: v * fator(m, h, rm, regraDo(cfg, e.id, chaveCatEntrada(e), "E")) });
+    if (v) receber.push({ tipo: "entrada", id: e.id, mes: k, nome: e.empresa, dia: e.dia, banco: e.banco, grupo: e.grupo, valor: v * fator(m, h, rm, regraDo(cfg, e.id, chaveCatEntrada(e), "E"), e.origem) });
   }
   for (const p of d.pessoais) {
     const v = valorEntradaPessoal(p, k);
-    if (v) receber.push({ tipo: "pessoal", id: p.id, mes: k, nome: p.descricao, dia: p.dia, banco: p.banco, grupo: null, valor: v * fator(m, h, rm, regraDo(cfg, p.id, CHAVE_CAT_PESSOAL, "E")) });
+    if (v) receber.push({ tipo: "pessoal", id: p.id, mes: k, nome: p.descricao, dia: p.dia, banco: p.banco, grupo: null, valor: v * fator(m, h, rm, regraDo(cfg, p.id, CHAVE_CAT_PESSOAL, "E"), p.origem) });
   }
   for (const s of d.saidas) {
     const v = valorSaida(s, k);
-    if (v) pagar.push({ tipo: "saida", id: s.id, mes: k, nome: s.descricao, dia: s.dia, banco: s.banco, grupo: null, valor: v * fator(m, h, rm, regraDo(cfg, s.id, chaveCatSaida(s), "S")) });
+    if (v) pagar.push({ tipo: "saida", id: s.id, mes: k, nome: s.descricao, dia: s.dia, banco: s.banco, grupo: null, valor: v * fator(m, h, rm, regraDo(cfg, s.id, chaveCatSaida(s), "S"), s.origem) });
   }
   return { receber, pagar };
 }
@@ -245,7 +246,7 @@ export type Divida = Tables<"dividas">;
 /** Valor projetado (com reajuste) de uma saída no mês. */
 export function valorSaidaProjetado(s: Saida, m: MesRef, cfg: Config, h: Horizonte): number {
   const v = valorSaida(s, chaveMes(m));
-  return v ? v * fator(m, h, cfg.reajuste_mes, regraDo(cfg, s.id, chaveCatSaida(s), "S")) : 0;
+  return v ? v * fator(m, h, cfg.reajuste_mes, regraDo(cfg, s.id, chaveCatSaida(s), "S"), s.origem) : 0;
 }
 
 export type MesInvest = { saldo: number; aporte: number; rendimento: number };

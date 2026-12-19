@@ -127,6 +127,20 @@
       "when": 1797360793190,
       "tag": "0017_provisoes_valores_mensais",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797702862018,
+      "tag": "0018_categoria_entradas_pessoais",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797702891633,
+      "tag": "0019_origem_lancamentos_avulsos",
+      "breakpoints": true
     }
   ]
 }

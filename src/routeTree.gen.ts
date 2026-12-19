@@ -21,6 +21,7 @@ import { Route as AuthenticatedContasRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedDreRouteImport } from './routes/_authenticated/dre'
 import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticated/importar'
 import { Route as AuthenticatedInvestimentosRouteImport } from './routes/_authenticated/investimentos'
+import { Route as AuthenticatedLancamentosRouteImport } from './routes/_authenticated/lancamentos'
 import { Route as AuthenticatedListasRouteImport } from './routes/_authenticated/listas'
 import { Route as AuthenticatedProjecaoRouteImport } from './routes/_authenticated/projecao'
 import { Route as AuthenticatedProvisoesRouteImport } from './routes/_authenticated/provisoes'
@@ -87,6 +88,12 @@ const AuthenticatedInvestimentosRoute =
     path: '/investimentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedLancamentosRoute =
+  AuthenticatedLancamentosRouteImport.update({
+    id: '/lancamentos',
+    path: '/lancamentos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedListasRoute = AuthenticatedListasRouteImport.update({
   id: '/listas',
   path: '/listas',
@@ -125,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/dre': typeof AuthenticatedDreRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/investimentos': typeof AuthenticatedInvestimentosRoute
+  '/lancamentos': typeof AuthenticatedLancamentosRoute
   '/listas': typeof AuthenticatedListasRoute
   '/projecao': typeof AuthenticatedProjecaoRoute
   '/provisoes': typeof AuthenticatedProvisoesRoute
@@ -142,6 +150,7 @@ export interface FileRoutesByTo {
   '/dre': typeof AuthenticatedDreRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/investimentos': typeof AuthenticatedInvestimentosRoute
+  '/lancamentos': typeof AuthenticatedLancamentosRoute
   '/listas': typeof AuthenticatedListasRoute
   '/projecao': typeof AuthenticatedProjecaoRoute
   '/provisoes': typeof AuthenticatedProvisoesRoute
@@ -162,6 +171,7 @@ export interface FileRoutesById {
   '/_authenticated/dre': typeof AuthenticatedDreRoute
   '/_authenticated/importar': typeof AuthenticatedImportarRoute
   '/_authenticated/investimentos': typeof AuthenticatedInvestimentosRoute
+  '/_authenticated/lancamentos': typeof AuthenticatedLancamentosRoute
   '/_authenticated/listas': typeof AuthenticatedListasRoute
   '/_authenticated/projecao': typeof AuthenticatedProjecaoRoute
   '/_authenticated/provisoes': typeof AuthenticatedProvisoesRoute
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/dre'
     | '/importar'
     | '/investimentos'
+    | '/lancamentos'
     | '/listas'
     | '/projecao'
     | '/provisoes'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/dre'
     | '/importar'
     | '/investimentos'
+    | '/lancamentos'
     | '/listas'
     | '/projecao'
     | '/provisoes'
@@ -219,6 +231,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dre'
     | '/_authenticated/importar'
     | '/_authenticated/investimentos'
+    | '/_authenticated/lancamentos'
     | '/_authenticated/listas'
     | '/_authenticated/projecao'
     | '/_authenticated/provisoes'
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInvestimentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/lancamentos': {
+      id: '/_authenticated/lancamentos'
+      path: '/lancamentos'
+      fullPath: '/lancamentos'
+      preLoaderRoute: typeof AuthenticatedLancamentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/listas': {
       id: '/_authenticated/listas'
       path: '/listas'
@@ -366,6 +386,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDreRoute: typeof AuthenticatedDreRoute
   AuthenticatedImportarRoute: typeof AuthenticatedImportarRoute
   AuthenticatedInvestimentosRoute: typeof AuthenticatedInvestimentosRoute
+  AuthenticatedLancamentosRoute: typeof AuthenticatedLancamentosRoute
   AuthenticatedListasRoute: typeof AuthenticatedListasRoute
   AuthenticatedProjecaoRoute: typeof AuthenticatedProjecaoRoute
   AuthenticatedProvisoesRoute: typeof AuthenticatedProvisoesRoute
@@ -384,6 +405,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDreRoute: AuthenticatedDreRoute,
   AuthenticatedImportarRoute: AuthenticatedImportarRoute,
   AuthenticatedInvestimentosRoute: AuthenticatedInvestimentosRoute,
+  AuthenticatedLancamentosRoute: AuthenticatedLancamentosRoute,
   AuthenticatedListasRoute: AuthenticatedListasRoute,
   AuthenticatedProjecaoRoute: AuthenticatedProjecaoRoute,
   AuthenticatedProvisoesRoute: AuthenticatedProvisoesRoute,

@@ -64,6 +64,7 @@ function Situacao() {
     const destS = new Map(dados.saidas.map((s) => [s.id, s.destino]));
     const itensS = new Map(dados.saidas.map((s) => [s.id, s]));
     const itensE = new Map(dados.entradas.map((e) => [e.id, e]));
+    const itensP = new Map(dados.pessoais.map((p) => [p.id, p]));
     const todas: ContaPainel[] = [];
     let abertoR = 0, abertoP = 0;
     let doMes = { receber: [] as Conta[], pagar: [] as Conta[] };
@@ -76,7 +77,7 @@ function Situacao() {
         pagar: c0.pagar.filter((x) => daArea(destS.get(x.id), area)),
       };
       if (k === mes) doMes = c;
-      for (const x of [...c.receber, ...c.pagar]) todas.push({ ...x, categoria: x.tipo === "saida" ? itensS.get(x.id)?.categoria?.trim() || "Sem categoria" : x.tipo === "pessoal" ? "Entradas pessoais" : itensE.get(x.id)?.grupo?.trim() || "Sem grupo" });
+      for (const x of [...c.receber, ...c.pagar]) todas.push({ ...x, categoria: x.tipo === "saida" ? itensS.get(x.id)?.categoria?.trim() || "Sem categoria" : x.tipo === "pessoal" ? itensP.get(x.id)?.categoria?.trim() || "Entradas pessoais" : itensE.get(x.id)?.grupo?.trim() || "Sem grupo" });
       for (const x of c.receber) if (!mb.has(chaveBaixa(x.tipo, x.id, x.mes))) abertoR += x.valor;
       for (const x of c.pagar) if (!mb.has(chaveBaixa(x.tipo, x.id, x.mes))) abertoP += x.valor;
     }
@@ -103,6 +104,7 @@ function Situacao() {
           {calc.chaves.map((k) => { const [a, m] = k.split("-").map(Number); return <option key={k} value={k}>{formatarMes(a!, m!)}{k === kHoje ? " (atual)" : ""}</option>; })}
         </select></label>
         <div className="ml-auto flex flex-wrap gap-2">
+          <Button asChild size="sm"><Link to="/lancamentos" search={{ tipo: aba === "pagar" ? "pagar" : "receber", mes: calc.mes }}><Plus className="size-4" />Novo lançamento</Link></Button>
           {(aba === "dashboard" ? (["receber", "pagar"] as const) : [aba]).map((l) => <Button key={l} asChild variant="outline" size="sm"><Link to="/contas" search={{ lado: l }}><ListChecks className="size-4" />Contas a {l}</Link></Button>)}
           <BotaoImportar rotulo="Importar saldos" tipo="saldos" acao={importarSaldos} />
           <BotaoImportar rotulo="Importar baixas" tipo="baixas" acao={(f) => importarBaixas(f, h.base.ano, dados)} />

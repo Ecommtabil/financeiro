@@ -1,0 +1,1 @@
+ALTER TABLE public.entradas_pessoais ADD COLUMN categoria text;

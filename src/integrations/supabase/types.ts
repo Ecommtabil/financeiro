@@ -336,6 +336,7 @@ export type Database = {
       entradas_pessoais: {
         Row: {
           banco: string | null
+          categoria: string | null
           created_at: string
           descricao: string
           dia: number | null
@@ -350,6 +351,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           banco?: string | null
+          categoria?: string | null
           created_at?: string
           descricao: string
           dia?: number | null
@@ -363,6 +365,7 @@ export type Database = {
         }
         Update: {
           banco?: string | null
+          categoria?: string | null
           created_at?: string
           descricao?: string
           dia?: number | null

@@ -109,6 +109,7 @@ function Contas() {
     if (!h || !cfg || !ent.data || !sai.data || !pes.data || !baixas.data || !de) return [];
     const d = { entradas: ent.data, saidas: sai.data, pessoais: pes.data };
     const mb = mapaBaixas(baixas.data);
+    const mP = new Map(pes.data.map((p) => [p.id, p]));
     const mE = new Map(ent.data.map((e) => [e.id, e])), mS = new Map(sai.data.map((s) => [s.id, s]));
     const out: Linha[] = [];
     for (const m of h.meses) {
@@ -119,7 +120,7 @@ function Contas() {
         const b = mb.get(chaveBaixa(x.tipo, x.id, x.mes));
         let dst: "ESCRITORIO" | "PESSOAL" = "ESCRITORIO", detalhe = "", grupoNome = "";
         if (x.tipo === "entrada") { const e = mE.get(x.id); detalhe = [e?.carteira, e?.grupo].filter(Boolean).join(" · "); grupoNome = e?.grupo?.trim() || "Sem grupo"; }
-        else if (x.tipo === "pessoal") { dst = "PESSOAL"; detalhe = "Entrada pessoal"; grupoNome = "Entradas pessoais"; }
+        else if (x.tipo === "pessoal") { dst = "PESSOAL"; detalhe = "Entrada pessoal"; grupoNome = mP.get(x.id)?.categoria?.trim() || "Entradas pessoais"; }
         else { const s = mS.get(x.id)!; dst = destinoSaida(s); detalhe = [s.categoria, s.pgto].filter(Boolean).join(" · "); grupoNome = s.categoria?.trim() || "Sem categoria"; }
         out.push({ ...x, banco: x.banco ? normalizarBanco(x.banco) : null, exibido: b ? Number(b.valor) : x.valor, situacao: situacaoConta(x, mb), destino: dst, detalhe, grupoNome, baixaId: b?.id ?? null });
       }
