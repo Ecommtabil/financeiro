@@ -79,3 +79,7 @@
 - [x] Trazer o menu de relatórios para cima e oferecer os mesmos relatórios em A receber.
 - [x] Conferir filtros, totais e PDFs de ambos os lados na tela.
 - [x] Conferir os filtros indicados pelo usuário: data/mês e categoria/grupo nas duas visões.
+
+- [x] Criar dashboard de Situação atual com saldo, pendências e posição por filtros.
+- [x] Permitir expansão das categorias e PDF sintético ou analítico do recorte escolhido.
+- [x] Validar fórmula, filtros, expansão e PDFs sem alterar os dados.

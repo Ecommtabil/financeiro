@@ -15,14 +15,22 @@ import { formatarBRL, formatarMes, formatarNumero, normalizarBanco } from "@/lib
 import { chaveBaixa, chaveMes, contasDoMes, mapaBaixas, saldosAtuais, situacaoConta, type Baixa, type Conta, type SituacaoConta } from "@/lib/calc";
 import { baixarModeloSituacao, importarBaixas, importarSaldos, useBaixar, useBaixas, useEditarBaixa, useEstornar, useSaldos, useSalvarSaldo } from "@/lib/situacao";
 import { norm, paraNumero } from "@/lib/importacao";
+import { z } from "zod";
+import { PainelSituacao } from "@/components/painel-situacao";
+import { contasPendentes, FILTROS_POSICAO_VAZIOS, type ContaPainel, type FiltrosPosicao } from "@/lib/painel-situacao";
 
 export const Route = createFileRoute("/_authenticated/situacao")({
+  validateSearch: z.object({
+    mes: z.string().default("").catch(""), banco: z.string().default("").catch(""), categoria: z.string().default("").catch(""),
+    lado: z.string().default("").catch(""), situacao: z.string().default("").catch(""), busca: z.string().default("").catch(""),
+    pdf: z.string().default("sintetico").catch("sintetico"),
+  }),
   head: () => ({
     meta: [
       { title: "Situação atual · Fluxo Escritório & Casa" },
-      { name: "description", content: "Saldos bancários, contas a receber e a pagar do mês e baixas." },
+      { name: "description", content: "Posição financeira com saldos, pendências por categoria, filtros e relatório PDF." },
       { property: "og:title", content: "Situação atual · Fluxo Escritório & Casa" },
-      { property: "og:description", content: "Saldos bancários, contas a receber e a pagar do mês e baixas." },
+      { property: "og:description", content: "Posição financeira com saldos, pendências por categoria, filtros e relatório PDF." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -37,7 +45,10 @@ function Situacao() {
   const saldos = useSaldos(), baixas = useBaixas();
   const hoje = new Date();
   const kHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
-  const [mesSel, setMesSel] = useState<string | null>(null);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const mesSel = search.mes;
+  const filtros = useMemo<FiltrosPosicao>(() => ({ banco: search.banco, categoria: search.categoria, lado: search.lado, situacao: search.situacao, busca: search.busca }), [search.banco, search.categoria, search.lado, search.situacao, search.busca]);
   const area = useArea();
 
   const dados = useMemo(() => (ent.data && sai.data && pes.data ? { entradas: ent.data, saidas: sai.data, pessoais: pes.data } : null), [ent.data, sai.data, pes.data]);
@@ -45,9 +56,12 @@ function Situacao() {
 
   const calc = useMemo(() => {
     if (!h || !cfg || !dados || !saldos.data || !baixas.data) return null;
-    const chaves = h.meses.map(chaveMes);
+    const chaves = h.meses.filter((m) => m.ano >= h.y0).map(chaveMes);
     const mes = mesSel && chaves.includes(mesSel) ? mesSel : chaves.includes(kHoje) ? kHoje : chaves[0]!;
     const destS = new Map(dados.saidas.map((s) => [s.id, s.destino]));
+    const itensS = new Map(dados.saidas.map((s) => [s.id, s]));
+    const itensE = new Map(dados.entradas.map((e) => [e.id, e]));
+    const todas: ContaPainel[] = [];
     let abertoR = 0, abertoP = 0;
     let doMes = { receber: [] as Conta[], pagar: [] as Conta[] };
     for (const m of h.meses) {
@@ -59,6 +73,7 @@ function Situacao() {
         pagar: c0.pagar.filter((x) => daArea(destS.get(x.id), area)),
       };
       if (k === mes) doMes = c;
+      for (const x of [...c.receber, ...c.pagar]) todas.push({ ...x, categoria: x.tipo === "saida" ? itensS.get(x.id)?.categoria?.trim() || "Sem categoria" : x.tipo === "pessoal" ? "Entradas pessoais" : itensE.get(x.id)?.grupo?.trim() || "Sem grupo" });
       for (const x of c.receber) if (!mb.has(chaveBaixa(x.tipo, x.id, x.mes))) abertoR += x.valor;
       for (const x of c.pagar) if (!mb.has(chaveBaixa(x.tipo, x.id, x.mes))) abertoP += x.valor;
     }
@@ -67,7 +82,7 @@ function Situacao() {
     for (const b of [...dados.entradas, ...dados.saidas, ...dados.pessoais].map((x) => x.banco)) if (b?.trim()) bancos.add(normalizarBanco(b));
     const saldoTotal = [...sa.values()].reduce((t, x) => t + x.atual, 0);
     const pago = (l: Conta[]) => l.reduce((t, c) => t + Number(mb.get(chaveBaixa(c.tipo, c.id, c.mes))?.valor ?? 0), 0);
-    return { mes, chaves, doMes, abertoR, abertoP, sa, bancos: [...bancos].sort(), saldoTotal, recebido: pago(doMes.receber), pagoMes: pago(doMes.pagar) };
+    return { mes, chaves, doMes, abertoR, abertoP, sa, bancos: [...bancos].sort(), saldoTotal, recebido: pago(doMes.receber), pagoMes: pago(doMes.pagar), pendentes: contasPendentes(todas, mb, mes) };
   }, [h, cfg, dados, saldos.data, baixas.data, mb, mesSel, kHoje, area]);
 
   if (!h || !calc || !dados) return <div className="px-6 py-8 text-muted-foreground lg:px-10">Carregando…</div>;
@@ -76,14 +91,19 @@ function Situacao() {
   return (
     <div className="space-y-6 px-6 py-6 lg:px-10">
       <div className="flex flex-wrap items-center gap-3">
-        <select value={calc.mes} onChange={(e) => setMesSel(e.target.value)} className="rounded-md border bg-card px-3 py-1.5 text-base font-semibold">
+        <label className="text-xs text-muted-foreground">Pendências até<br /><select aria-label="Mês de corte da posição" value={calc.mes} onChange={(e) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, mes: e.target.value }) })} className="rounded-md border bg-card px-3 py-1.5 text-base font-semibold">
           {calc.chaves.map((k) => { const [a, m] = k.split("-").map(Number); return <option key={k} value={k}>{formatarMes(a!, m!)}{k === kHoje ? " (atual)" : ""}</option>; })}
-        </select>
+        </select></label>
         <div className="ml-auto flex flex-wrap gap-2">
           <BotaoImportar rotulo="Importar saldos" tipo="saldos" acao={importarSaldos} />
           <BotaoImportar rotulo="Importar baixas" tipo="baixas" acao={(f) => importarBaixas(f, h.base.ano, dados)} />
         </div>
       </div>
+
+      <PainelSituacao contas={calc.pendentes} saldos={calc.sa} baixas={mb} mes={formatarMes(ano!, mm!)} area={area === "PESSOAL" ? "Pessoal" : "Escritório"} filtros={filtros}
+        onFiltro={(campo, valor) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, [campo]: valor }) })}
+        onLimpar={() => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, ...FILTROS_POSICAO_VAZIOS }) })}
+        analitico={search.pdf === "analitico"} onAnalitico={(v) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, pdf: v ? "analitico" : "sintetico" }) })} />
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Saldos bancários</h2>
@@ -93,16 +113,11 @@ function Situacao() {
         </div>
       </section>
 
-      <div className="surface-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-5 py-4">
-        <Ind rotulo="Saldo em bancos" v={calc.saldoTotal} /><Op>+</Op>
-        <Ind rotulo="A receber em aberto" v={calc.abertoR} /><Op>−</Op>
-        <Ind rotulo="A pagar em aberto" v={calc.abertoP} /><Op>=</Op>
-        <Ind rotulo={`Posição ao fim de ${formatarMes(ano!, mm!)}`} v={calc.saldoTotal + calc.abertoR - calc.abertoP} forte />
-        <span className="mx-2 h-8 w-px bg-border" />
+      <div className="surface-card flex flex-wrap gap-6 px-5 py-4">
         <Ind rotulo="Já recebido" v={calc.recebido} />
         <Ind rotulo="Já pago" v={calc.pagoMes} />
       </div>
-      <p className="-mt-3 text-xs text-muted-foreground">Em aberto inclui este mês e os meses anteriores ainda não baixados desde o início da projeção.</p>
+      <p className="-mt-3 text-xs text-muted-foreground">As listas operacionais abaixo mostram somente o mês escolhido e têm filtros próprios. Os filtros do painel não alteram baixas ou saldos cadastrados.</p>
 
       <div className="grid gap-5 xl:grid-cols-2">
         <ListaContas titulo="A receber" verbo="Receber" contas={calc.doMes.receber} mb={mb} hoje={hoje} comGrupo />
