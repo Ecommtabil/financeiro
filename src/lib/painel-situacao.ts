@@ -12,6 +12,16 @@ export function contasPendentes(contas: ContaPainel[], baixas: Map<string, Baixa
   return contas.filter((c) => c.mes <= mes && !baixas.has(chaveBaixa(c.tipo, c.id, c.mes)));
 }
 
+/** Só baixa a seleção visível e ainda pendente, sem repetir a mesma competência. */
+export function selecaoParaBaixa(contas: ContaPainel[], selecionadas: Set<string>, baixas: Map<string, Baixa>) {
+  const unicas = new Map<string, ContaPainel>();
+  for (const c of contas) {
+    const chave = chaveBaixa(c.tipo, c.id, c.mes);
+    if (selecionadas.has(chave) && !baixas.has(chave)) unicas.set(chave, c);
+  }
+  return [...unicas.values()];
+}
+
 export function filtrarPosicao(contas: ContaPainel[], f: FiltrosPosicao, baixas: Map<string, Baixa>, hoje = new Date()) {
   return contas.filter((c) => (!f.banco || bancoPosicao(c.banco) === f.banco)
     && (!f.categoria || c.categoria === f.categoria)

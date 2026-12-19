@@ -83,3 +83,6 @@
 - [x] Criar dashboard de Situação atual com saldo, pendências e posição por filtros.
 - [x] Permitir expansão das categorias e PDF sintético ou analítico do recorte escolhido.
 - [x] Validar fórmula, filtros, expansão e PDFs sem alterar os dados.
+
+- [x] Simplificar baixas no painel de Situação atual com seleção por lançamento/categoria e confirmação do total.
+- [x] Conferir seleção filtrada, confirmação e atualização do painel no computador/celular, com gravação simulada e sem alterar dados reais.

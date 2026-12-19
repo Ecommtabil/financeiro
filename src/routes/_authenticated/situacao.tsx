@@ -201,7 +201,7 @@ function ListaContas({ titulo, verbo, contas, mb, hoje, comGrupo }: { titulo: st
   for (const c of [...visiveis].sort((x, y) => (x.dia ?? 99) - (y.dia ?? 99) || x.nome.localeCompare(y.nome))) porDia.set(c.dia ?? 0, [...(porDia.get(c.dia ?? 0) ?? []), c]);
 
   return (
-    <section className="surface-card flex flex-col rounded-lg border bg-card">
+    <section className="surface-card flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card">
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <h2 className="text-base font-semibold">{titulo}</h2>
         <span className="num text-sm text-muted-foreground">{formatarBRL(total)}</span>
@@ -239,8 +239,8 @@ function LinhaConta({ c, mb, s, verbo, recuo }: { c: Conta; mb: Map<string, Baix
   const baixar = useBaixar(), estornar = useEstornar(), editar = useEditarBaixa();
   const bx = mb.get(chaveBaixa(c.tipo, c.id, c.mes));
   return (
-    <div className={`flex items-center gap-3 border-b border-border/60 px-4 py-2 text-sm ${recuo ? "pl-10" : ""}`}>
-      <div className="min-w-0 flex-1">
+    <div className={`flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-2 text-sm sm:flex-nowrap ${recuo ? "pl-10" : ""}`}>
+      <div className="min-w-0 flex-1 basis-full sm:basis-auto">
         <div className="truncate">{c.nome} {c.tipo === "pessoal" && <span className="chip-pessoal ml-1">pessoal</span>}</div>
         <div className="text-xs text-muted-foreground">{c.banco ?? "Sem banco"}{c.dia && recuo ? ` · dia ${c.dia}` : ""}</div>
       </div>
@@ -268,8 +268,8 @@ function LinhaGrupo({ g, mb, sit, verbo }: { g: Grupo; mb: Map<string, Baixa>; s
   const ids = g.contas.map((c) => mb.get(chaveBaixa(c.tipo, c.id, c.mes))?.id).filter(Boolean) as string[];
   return (
     <div className="border-b border-border/60">
-      <div className="flex items-center gap-3 px-4 py-2 text-sm">
-        <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => setAberto(!aberto)}>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm sm:flex-nowrap">
+        <button className="flex min-w-0 flex-1 basis-full items-center gap-1 text-left sm:basis-auto" onClick={() => setAberto(!aberto)}>
           {aberto ? <ChevronDown className="size-4 shrink-0" /> : <ChevronRight className="size-4 shrink-0" />}
           <div className="min-w-0">
             <div className="truncate font-medium">{g.nome}</div>

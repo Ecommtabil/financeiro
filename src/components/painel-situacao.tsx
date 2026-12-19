@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, FileText, Wallet, ArrowDownLeft, ArrowUpRight, Scale } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Wallet, ArrowDownLeft, ArrowUpRight, Scale, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { bancoPosicao, categoriasPosicao, filtrarPosicao, resumoPosicao, type ContaPainel, type FiltrosPosicao } from "@/lib/painel-situacao";
+import { bancoPosicao, categoriasPosicao, filtrarPosicao, resumoPosicao, selecaoParaBaixa, type ContaPainel, type FiltrosPosicao } from "@/lib/painel-situacao";
 import { gerarPdfSituacao } from "@/lib/relatorio-situacao";
 import { baixarRelatorioContasPagar, rotuloDataConta } from "@/lib/relatorio-contas";
 import { formatarBRL } from "@/lib/format";
-import { situacaoConta, type Baixa } from "@/lib/calc";
+import { chaveBaixa, situacaoConta, type Baixa } from "@/lib/calc";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { useBaixar } from "@/lib/situacao";
 
 export function PainelSituacao({ contas, saldos, baixas, mes, area, filtros, onFiltro, onLimpar, analitico, onAnalitico }: {
   contas: ContaPainel[]; saldos: Map<string, { atual: number }>; baixas: Map<string, Baixa>; mes: string; area: string;
@@ -16,11 +19,30 @@ export function PainelSituacao({ contas, saldos, baixas, mes, area, filtros, onF
   analitico: boolean; onAnalitico: (v: boolean) => void;
 }) {
   const [expandidas, setExpandidas] = useState<Set<string>>(new Set());
+  const baixar = useBaixar();
+  const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
+  const [confirmacao, setConfirmacao] = useState<ContaPainel[]>([]);
   const [gerando, setGerando] = useState(false);
   const [pdf, setPdf] = useState<Blob | null>(null);
   const versaoPdf = useRef(0);
   const filtradas = useMemo(() => filtrarPosicao(contas, filtros, baixas), [contas, filtros, baixas]);
   const resumo = useMemo(() => resumoPosicao(filtradas, saldos, filtros.banco), [filtradas, saldos, filtros.banco]);
+  const selecionadasVisiveis = selecaoParaBaixa(filtradas, selecionadas, baixas);
+  const confirmadas = selecaoParaBaixa(contas, new Set(confirmacao.map((c) => chaveBaixa(c.tipo, c.id, c.mes))), baixas);
+  const totalConfirmacao = confirmadas.reduce((t, c) => t + c.valor, 0);
+  const selecionar = (itens: ContaPainel[], marcado: boolean) => setSelecionadas((prev) => {
+    const novo = new Set(prev);
+    for (const c of itens) { const chave = chaveBaixa(c.tipo, c.id, c.mes); if (marcado) novo.add(chave); else novo.delete(chave); }
+    return novo;
+  });
+  useEffect(() => { setSelecionadas(new Set()); setConfirmacao([]); }, [filtros, mes, area]);
+  const confirmarBaixa = () => {
+    if (!confirmadas.length || baixar.isPending) return;
+    baixar.mutate(confirmadas, {
+      onSuccess: () => { setConfirmacao([]); setSelecionadas(new Set()); toast.success("Baixas registradas. Posição e saldo atualizados."); },
+      onError: () => toast.error("Não foi possível registrar as baixas. Confira e tente novamente."),
+    });
+  };
   const grupos = useMemo(() => categoriasPosicao(filtradas), [filtradas]);
   const bancos = [...new Set([...saldos.keys(), ...contas.map((c) => bancoPosicao(c.banco))])].sort();
   const categorias = [...new Set(contas.map((c) => c.categoria))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -69,18 +91,48 @@ export function PainelSituacao({ contas, saldos, baixas, mes, area, filtros, onF
       </div>)}
     </div>
     <p className="text-xs text-muted-foreground">Pendências incluem o mês escolhido e os anteriores não baixados desde Y0. O saldo é atual, não histórico, e compartilhado entre áreas. Banco filtra saldo e contas; os demais filtros alteram apenas as pendências. O PDF usa exatamente este recorte.</p>
+    <div className="surface-card space-y-3 p-4">
+      <div className="flex items-center gap-2"><CheckCheck className="size-5 text-primary" /><h2 className="font-semibold">Dar baixa nas pendências</h2></div>
+      <p className="text-sm text-muted-foreground">1. Expanda uma categoria. 2. Marque os lançamentos. 3. Confira e confirme. Para uma única conta, use Pagar ou Receber na própria linha.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" disabled={!filtradas.length} onClick={() => selecionar(filtradas, true)}>Selecionar todas as filtradas</Button>
+        <Button size="sm" variant="ghost" disabled={!selecionadasVisiveis.length} onClick={() => setSelecionadas(new Set())}>Limpar seleção</Button>
+        <span role="status" className="text-sm text-muted-foreground">{selecionadasVisiveis.length} selecionada(s) · <span className="num">{formatarBRL(selecionadasVisiveis.reduce((t, c) => t + c.valor, 0))}</span></span>
+        {(["pagar", "receber"] as const).map((lado) => {
+          const itens = selecionadasVisiveis.filter((c) => (c.tipo === "saida" ? "pagar" : "receber") === lado);
+          return <Button key={lado} size="sm" disabled={!itens.length || baixar.isPending} onClick={() => setConfirmacao(itens)}>{lado === "pagar" ? "Pagar selecionadas" : "Receber selecionadas"} ({itens.length})</Button>;
+        })}
+      </div>
+      <p className="text-xs text-muted-foreground">Somente as pendências dos filtros atuais serão baixadas, inclusive meses anteriores ao corte. Nenhuma baixa é gravada antes da confirmação.</p>
+    </div>
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Pendências por categoria</h2><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setExpandidas(new Set(grupos.map((g) => g.chave)))}>Expandir categorias</Button><Button size="sm" variant="ghost" onClick={() => setExpandidas(new Set())}>Recolher categorias</Button></div></div>
     <div className="grid gap-4 xl:grid-cols-2">
       {(["receber", "pagar"] as const).map((lado) => <div key={lado} className="surface-card min-w-0 overflow-hidden">
         <div className="flex justify-between gap-2 border-b bg-secondary/40 p-4"><h3 className="font-semibold">{lado === "pagar" ? "A pagar por categoria" : "A receber por categoria"}</h3><span className="num font-semibold">{formatarBRL(lado === "pagar" ? resumo.pagar : resumo.receber)}</span></div>
         {!grupos.some((g) => g.lado === lado) && <p className="p-6 text-sm text-muted-foreground">Nenhuma pendência com estes filtros.</p>}
         {grupos.filter((g) => g.lado === lado).map((g) => <div key={g.chave} className="border-b last:border-b-0">
-          <button type="button" aria-label={`${expandidas.has(g.chave) ? "Recolher" : "Expandir"} ${g.categoria} · a ${lado}`} aria-expanded={expandidas.has(g.chave)} className="flex w-full items-center gap-2 p-4 text-left" onClick={() => setExpandidas((prev) => { const novo = new Set(prev); if (novo.has(g.chave)) novo.delete(g.chave); else novo.add(g.chave); return novo; })}>
+          <div className="flex items-center gap-2 px-4">
+          <Checkbox aria-label={`Selecionar categoria ${g.categoria} · a ${lado}`} checked={g.contas.every((c) => selecionadas.has(chaveBaixa(c.tipo, c.id, c.mes))) ? true : g.contas.some((c) => selecionadas.has(chaveBaixa(c.tipo, c.id, c.mes))) ? "indeterminate" : false} onCheckedChange={(v) => selecionar(g.contas, v === true)} />
+          <button type="button" aria-label={`${expandidas.has(g.chave) ? "Recolher" : "Expandir"} ${g.categoria} · a ${lado}`} aria-expanded={expandidas.has(g.chave)} className="flex min-w-0 flex-1 items-center gap-2 py-4 text-left" onClick={() => setExpandidas((prev) => { const novo = new Set(prev); if (novo.has(g.chave)) novo.delete(g.chave); else novo.add(g.chave); return novo; })}>
             {expandidas.has(g.chave) ? <ChevronDown className="size-4 shrink-0" /> : <ChevronRight className="size-4 shrink-0" />}<span className="min-w-0 flex-1"><span className="block font-medium">{g.categoria}</span><span className="text-xs text-muted-foreground">{g.contas.length} lançamento(s)</span></span><span className="num shrink-0 text-sm font-semibold">{formatarBRL(g.total)}</span>
           </button>
-          {expandidas.has(g.chave) && <div className="overflow-x-auto"><table aria-label={`Detalhes de ${g.categoria} · a ${lado}`} className="w-full text-sm"><thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr><th className="p-2">Vencimento</th><th className="p-2">Descrição</th><th className="p-2">Banco</th><th className="p-2">Situação</th><th className="p-2 text-right">Valor</th></tr></thead><tbody>{g.contas.map((c) => <tr key={`${c.tipo}|${c.id}|${c.mes}`} className="border-t"><td className="whitespace-nowrap p-2">{rotuloDataConta(c)}</td><td className="p-2">{c.nome}</td><td className="p-2">{bancoPosicao(c.banco)}</td><td className="p-2">{situacaoConta(c, baixas) === "Vencido" ? "Vencida" : "Em aberto"}</td><td className="num whitespace-nowrap p-2 text-right">{formatarBRL(c.valor)}</td></tr>)}</tbody></table></div>}
+          </div>
+          {expandidas.has(g.chave) && <div className="overflow-x-auto"><table aria-label={`Detalhes de ${g.categoria} · a ${lado}`} className="w-full text-sm"><thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr><th className="p-2"><span className="sr-only">Selecionar</span></th><th className="p-2">Vencimento</th><th className="p-2">Descrição</th><th className="p-2">Banco</th><th className="p-2">Situação</th><th className="p-2 text-right">Valor</th><th className="p-2">Baixa</th></tr></thead><tbody>{g.contas.map((c) => <tr key={`${c.tipo}|${c.id}|${c.mes}`} className={cn("border-t", selecionadas.has(chaveBaixa(c.tipo, c.id, c.mes)) && "bg-secondary/60")}><td className="p-2"><Checkbox aria-label={`Selecionar ${c.nome} · ${rotuloDataConta(c)} · a ${lado}`} checked={selecionadas.has(chaveBaixa(c.tipo, c.id, c.mes))} onCheckedChange={(v) => selecionar([c], v === true)} /></td><td className="whitespace-nowrap p-2">{rotuloDataConta(c)}</td><td className="p-2">{c.nome}</td><td className="p-2">{bancoPosicao(c.banco)}</td><td className="p-2">{situacaoConta(c, baixas) === "Vencido" ? "Vencida" : "Em aberto"}</td><td className="num whitespace-nowrap p-2 text-right">{formatarBRL(c.valor)}</td><td className="p-2"><Button size="sm" variant="outline" aria-label={`${lado === "pagar" ? "Pagar" : "Receber"} ${c.nome} · ${rotuloDataConta(c)}`} disabled={baixar.isPending} onClick={() => setConfirmacao([c])}>{lado === "pagar" ? "Pagar" : "Receber"}</Button></td></tr>)}</tbody></table></div>}
         </div>)}
       </div>)}
     </div>
+    <Dialog open={confirmacao.length > 0} onOpenChange={(v) => { if (!v && !baixar.isPending) setConfirmacao([]); }}>
+      <DialogContent className="max-h-[90dvh] w-[calc(100%_-_2rem)] overflow-y-auto sm:max-w-xl" onEscapeKeyDown={(e) => { if (baixar.isPending) e.preventDefault(); }} onPointerDownOutside={(e) => { if (baixar.isPending) e.preventDefault(); }}>
+        <DialogHeader><DialogTitle>{confirmacao[0]?.tipo === "saida" ? "Confirmar pagamento" : "Confirmar recebimento"}</DialogTitle><DialogDescription>Confira os lançamentos, os meses e os bancos. A baixa será registrada hoje pelo valor integral de cada conta.</DialogDescription></DialogHeader>
+        <div className="max-h-[40dvh] space-y-2 overflow-y-auto">
+          {confirmadas.map((c) => <div key={chaveBaixa(c.tipo, c.id, c.mes)} className="rounded-md border p-3"><div className="flex justify-between gap-3"><span className="min-w-0 font-medium">{c.nome}</span><span className="num shrink-0">{formatarBRL(c.valor)}</span></div><p className="text-xs text-muted-foreground">{rotuloDataConta(c)} · {c.categoria} · {bancoPosicao(c.banco)}</p></div>)}
+        </div>
+        <div className="flex justify-between gap-3 rounded-md bg-secondary p-3 font-semibold"><span>{confirmadas.length} lançamento(s)</span><span className="num">{formatarBRL(totalConfirmacao)}</span></div>
+        <p className="text-xs text-muted-foreground">O saldo dos bancos e as pendências serão atualizados. Contas sem banco não alteram saldo bancário. Para desfazer depois, use Estornar na lista do mês.</p>
+        {!confirmadas.length && <p className="text-sm text-muted-foreground">Estes lançamentos já não estão pendentes. Feche e atualize a seleção.</p>}
+        {baixar.isError && <p role="alert" className="text-sm text-negative">Não foi possível gravar. Tente novamente.</p>}
+        <DialogFooter><Button variant="outline" disabled={baixar.isPending} onClick={() => setConfirmacao([])}>Cancelar</Button><Button disabled={!confirmadas.length || baixar.isPending} onClick={confirmarBaixa}>{baixar.isPending ? "Registrando…" : "Confirmar baixa"}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
   </section>;
 }
