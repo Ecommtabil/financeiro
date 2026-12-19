@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { daArea, useArea, usePeriodo } from "@/components/app-shell";
 import { useConfig } from "@/lib/config";
@@ -21,6 +22,7 @@ import { contasPendentes, FILTROS_POSICAO_VAZIOS, type ContaPainel, type Filtros
 
 export const Route = createFileRoute("/_authenticated/situacao")({
   validateSearch: z.object({
+    aba: z.string().default("dashboard").catch("dashboard"),
     mes: z.string().default("").catch(""), banco: z.string().default("").catch(""), categoria: z.string().default("").catch(""),
     lado: z.string().default("").catch(""), situacao: z.string().default("").catch(""), busca: z.string().default("").catch(""),
     pdf: z.string().default("sintetico").catch("sintetico"),
@@ -48,7 +50,8 @@ function Situacao() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const mesSel = search.mes;
-  const filtros = useMemo<FiltrosPosicao>(() => ({ banco: search.banco, categoria: search.categoria, lado: search.lado, situacao: search.situacao, busca: search.busca }), [search.banco, search.categoria, search.lado, search.situacao, search.busca]);
+  const aba = search.aba === "pagar" || search.aba === "receber" ? search.aba : "dashboard";
+  const filtros = useMemo<FiltrosPosicao>(() => ({ banco: search.banco, categoria: search.categoria, lado: aba === "dashboard" ? search.lado : aba, situacao: search.situacao, busca: search.busca }), [search.banco, search.categoria, search.lado, search.situacao, search.busca, aba]);
   const area = useArea();
 
   const dados = useMemo(() => (ent.data && sai.data && pes.data ? { entradas: ent.data, saidas: sai.data, pessoais: pes.data } : null), [ent.data, sai.data, pes.data]);
@@ -90,7 +93,12 @@ function Situacao() {
 
   return (
     <div className="space-y-6 px-6 py-6 lg:px-10">
-      <div className="flex flex-wrap items-center gap-3">
+      <div><h1 className="text-2xl font-semibold">Situação atual</h1><p className="mt-1 text-sm text-muted-foreground">Resumo da posição e controle de pagamentos e recebimentos.</p></div>
+      <Tabs value={aba} onValueChange={(v) => void navigate({ to: ".", search: (prev) => ({ ...prev, ...FILTROS_POSICAO_VAZIOS, aba: v }) })}>
+        <TabsList aria-label="Abas de Situação atual" className="mb-4 grid h-auto w-full grid-cols-3 sm:inline-flex sm:w-auto">
+          <TabsTrigger value="dashboard">Dashboard</TabsTrigger><TabsTrigger value="receber">A receber</TabsTrigger><TabsTrigger value="pagar">A pagar</TabsTrigger>
+        </TabsList>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="text-xs text-muted-foreground">Pendências até<br /><select aria-label="Mês de corte da posição" value={calc.mes} onChange={(e) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, mes: e.target.value }) })} className="rounded-md border bg-card px-3 py-1.5 text-base font-semibold">
           {calc.chaves.map((k) => { const [a, m] = k.split("-").map(Number); return <option key={k} value={k}>{formatarMes(a!, m!)}{k === kHoje ? " (atual)" : ""}</option>; })}
         </select></label>
@@ -100,29 +108,34 @@ function Situacao() {
         </div>
       </div>
 
-      <PainelSituacao contas={calc.pendentes} saldos={calc.sa} baixas={mb} mes={formatarMes(ano!, mm!)} area={area === "PESSOAL" ? "Pessoal" : "Escritório"} filtros={filtros}
+      <TabsContent value={aba} className="space-y-5">
+      <PainelSituacao key={aba} modo={aba} contas={aba === "dashboard" ? calc.pendentes : calc.pendentes.filter((c) => (c.tipo === "saida" ? "pagar" : "receber") === aba)} saldos={calc.sa} baixas={mb} mes={formatarMes(ano!, mm!)} area={area === "PESSOAL" ? "Pessoal" : "Escritório"} filtros={filtros}
         onFiltro={(campo, valor) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, [campo]: valor }) })}
         onLimpar={() => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, ...FILTROS_POSICAO_VAZIOS }) })}
         analitico={search.pdf === "analitico"} onAnalitico={(v) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, pdf: v ? "analitico" : "sintetico" }) })} />
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Saldos bancários</h2>
+      {aba === "dashboard" && <details className="surface-card space-y-3 p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Consultar ou editar saldos bancários</summary>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {calc.bancos.map((b) => <CartaoBanco key={b} banco={b} info={calc.sa.get(b)} />)}
           <NovoBanco />
         </div>
-      </section>
+      </details>}
 
-      <div className="surface-card flex flex-wrap gap-6 px-5 py-4">
+      {aba !== "dashboard" && <details className="surface-card p-4">
+      <summary className="cursor-pointer font-semibold">Baixas e estornos do mês · {formatarMes(ano!, mm!)}</summary>
+      <div className="mt-4 flex flex-wrap gap-6 px-5 py-4">
         <Ind rotulo="Já recebido" v={calc.recebido} />
         <Ind rotulo="Já pago" v={calc.pagoMes} />
       </div>
       <p className="-mt-3 text-xs text-muted-foreground">As listas operacionais abaixo mostram somente o mês escolhido e têm filtros próprios. Os filtros do painel não alteram baixas ou saldos cadastrados.</p>
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <ListaContas titulo="A receber" verbo="Receber" contas={calc.doMes.receber} mb={mb} hoje={hoje} comGrupo />
-        <ListaContas titulo="A pagar" verbo="Pagar" contas={calc.doMes.pagar} mb={mb} hoje={hoje} />
+      <div className="mt-4">
+        {aba === "receber" ? <ListaContas titulo="A receber" verbo="Receber" contas={calc.doMes.receber} mb={mb} hoje={hoje} comGrupo /> : <ListaContas titulo="A pagar" verbo="Pagar" contas={calc.doMes.pagar} mb={mb} hoje={hoje} />}
       </div>
+      </details>}
+      </TabsContent>
+      </Tabs>
     </div>
   );
 }

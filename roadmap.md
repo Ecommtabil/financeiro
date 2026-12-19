@@ -86,3 +86,6 @@
 
 - [x] Simplificar baixas no painel de Situação atual com seleção por lançamento/categoria e confirmação do total.
 - [x] Conferir seleção filtrada, confirmação e atualização do painel no computador/celular, com gravação simulada e sem alterar dados reais.
+
+- [x] Separar Situação atual em Dashboard resumido, A receber e A pagar, preservando filtros, PDFs e baixas.
+- [x] Conferir abas, recarregamento e confirmação no computador e celular.
