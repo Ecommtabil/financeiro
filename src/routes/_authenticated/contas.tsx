@@ -140,6 +140,7 @@ function Contas() {
   const sel = "rounded-md border bg-card px-2 py-1.5 text-sm text-foreground";
   const toggle = (ativo: boolean) => cn("rounded px-3 py-1.5 text-sm font-medium", ativo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground");
   const temFiltros = Object.values(filtros).some(Boolean);
+  const relatorio = <RelatorioContasPagar key={lado} lado={lado} linhas={linhas} periodo={`${rotMes(de)} a ${rotMes(ate)}`} filtros={filtros} modo={modoRelatorio} onModo={(relatorio) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, relatorio }) })} />;
 
   return (
     <div className="space-y-5 px-6 py-6 lg:px-10">
@@ -155,6 +156,8 @@ function Contas() {
           </div>
         )}
       </div>
+
+      {lado === "pagar" ? relatorio : null}
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs text-muted-foreground">De<br />
@@ -174,7 +177,7 @@ function Contas() {
         ))}
       </div>
 
-      <RelatorioContasPagar key={lado} lado={lado} linhas={linhas} periodo={`${rotMes(de)} a ${rotMes(ate)}`} filtros={filtros} modo={modoRelatorio} onModo={(relatorio) => void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, relatorio }) })} />
+      {lado === "receber" ? relatorio : null}
 
       {vistaEf === "venc" && selLinhas.length > 0 && (
         <div className="surface-card flex flex-wrap items-center gap-3 p-3">

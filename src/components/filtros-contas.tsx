@@ -9,12 +9,13 @@ export type OpcaoFiltroConta = { valor: string; rotulo: string };
 
 function Coluna({ titulo, ativo, numerico = false, children }: { titulo: string; ativo: boolean; numerico?: boolean; children: ReactNode }) {
   return (
-    <th className="px-2 py-2">
+    <th className="bg-secondary/50 px-2 py-3">
       <Popover>
         <PopoverTrigger asChild>
-          <Button type="button" variant="ghost" size="sm" aria-label={`Filtrar coluna ${titulo}`}
-            className={cn("h-auto whitespace-nowrap px-1.5 py-1 text-xs font-medium uppercase tracking-wide", numerico ? "ml-auto flex" : "", ativo && "bg-secondary text-primary")}>
-            {titulo}<Filter className={cn("size-3.5", ativo && "fill-current")} />
+          <Button type="button" variant="outline" size="sm" aria-label={`Filtrar coluna ${titulo}`}
+            className={cn("h-auto min-h-11 flex-col gap-1 whitespace-nowrap border-border bg-card px-2 py-2 text-xs font-semibold text-foreground", numerico ? "ml-auto flex" : "", ativo && "border-primary bg-secondary text-primary")}>
+            <span>{titulo}</span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary"><Filter className={cn("size-3.5 shrink-0", ativo && "fill-current")} />{ativo ? "Filtro ativo" : "Filtrar"}</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent align={numerico ? "end" : "start"} className="w-64 space-y-3">

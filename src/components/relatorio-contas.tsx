@@ -61,6 +61,7 @@ export function RelatorioContasPagar({ linhas, periodo, filtros, modo, onModo, l
       <details key={lado}>
         <summary className="cursor-pointer text-sm font-medium text-primary">Ver prévia do relatório</summary>
         <div className="mt-3">
+      <p className="mb-3 text-sm text-muted-foreground">Esta é a prévia do PDF. Para filtrar, use os botões Filtrar nos cabeçalhos da tabela de contas, abaixo.</p>
       {linhas.length === 0 ? (
         <p className="py-5 text-center text-sm text-muted-foreground">Nenhuma conta para o relatório com estes filtros.</p>
       ) : modo === "completo" ? (
