@@ -21,7 +21,6 @@ const ABAS = [
   { to: "/dre", label: "DRE", periodo: true, pessoal: true },
   { to: "/comissoes", label: "Comissões", periodo: true },
   { to: "/situacao", label: "Situação atual", periodo: false },
-  { to: "/contas", label: "Contas a pagar e receber", periodo: true },
   { to: "/investimentos", label: "Investimentos", periodo: true },
   { to: "/balanco", label: "Balanço", periodo: true },
 ] as const;
