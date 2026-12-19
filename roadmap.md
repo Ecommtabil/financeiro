@@ -70,3 +70,7 @@
 
 - [x] Permitir ajustes mensais nas provisões de pessoal e outras provisões, incluindo planilha.
 - [x] Validar persistência por mês e valores no relatório e na DRE.
+
+- [x] Adicionar filtros nos cabeçalhos de Contas a pagar e receber e somar somente as linhas filtradas.
+- [x] Criar relatório de contas a pagar por data, categoria ou completo, com PDF dos filtros aplicados.
+- [x] Validar filtros combinados, totais, agrupamentos e download sem alterar os lançamentos.
